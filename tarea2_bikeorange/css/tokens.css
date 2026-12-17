@@ -1,0 +1,69 @@
+/* Tokens de diseño de Bike Orange. Las variables --brand* se recalculan según el operador (identidad comercial). */
+:root {
+  --brand: #DE2E03;
+  --brand-on: #FFFFFF;
+  --brand-ink: #B82502;      /* Variante del color principal con contraste AA sobre el fondo. */
+  --brand-soft: #FBE3DA;
+  --brand-softer: #FDF0EB;
+
+  --ink: #191C1B;
+  --ink-2: #3C403E;
+  --muted: #5D625F;          /* 5,9:1 sobre --paper */
+  --paper: #F7F6F2;
+  --surface: #FFFFFF;
+  --line: #E3E1DA;
+  --line-strong: #C9C6BD;
+  --ok: #287354;
+  --ok-soft: #E2F0E9;
+  --warn: #8A5A00;
+  --warn-soft: #FFF1D6;
+  --danger: #B3261E;
+  --danger-soft: #FCE8E6;
+  --rider: #1F5FD6;
+  --focus: #1F5FD6;
+
+  --font-title: "Manrope", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-pill: 999px;
+  --shadow-1: 0 1px 2px rgba(25, 28, 27, .06), 0 2px 8px rgba(25, 28, 27, .05);
+  --shadow-2: 0 12px 32px -14px rgba(25, 28, 27, .28);
+  --container: 1180px;
+  --topbar-h: 64px;
+  --bottomnav-h: 64px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --t-fast: .18s;
+  --t-med: .32s;
+}
+
+/* Escalado de texto (panel de accesibilidad). Todo el diseño usa rem. */
+html[data-text-size="large"] { font-size: 112.5%; }
+html[data-text-size="xlarge"] { font-size: 125%; }
+
+/* Alto contraste */
+html.a11y-contrast {
+  --paper: #FFFFFF;
+  --surface: #FFFFFF;
+  --ink: #000000;
+  --ink-2: #000000;
+  --muted: #2B2B2B;
+  --line: #4A4A4A;
+  --line-strong: #000000;
+  --brand-soft: #FFFFFF;
+  --brand-softer: #FFFFFF;
+  --shadow-1: none;
+  --shadow-2: none;
+}
+html.a11y-contrast .btn--primary { outline: 2px solid #000; outline-offset: 1px; }
+
+/* Reducción de movimiento */
+html.a11y-reduce-motion *, html.a11y-reduce-motion *::before, html.a11y-reduce-motion *::after {
+  animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important; scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

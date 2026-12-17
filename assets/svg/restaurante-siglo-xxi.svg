@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-labelledby="t">
+  <title id="t">Ilustración de un plato servido con cubiertos</title>
+  <rect width="400" height="300" fill="#F4E4E6"/>
+  <circle cx="318" cy="66" r="24" fill="#EAC6CB"/>
+  <rect x="0" y="238" width="400" height="62" fill="#5E2230"/>
+  <path d="M0 238 H400" stroke="#7B2D3A" stroke-width="6"/>
+  <g fill="none" stroke="#7B2D3A" stroke-width="4" stroke-linecap="round" opacity=".55">
+    <path d="M178 70 c-10 -14 10 -22 0 -36"/><path d="M200 64 c-10 -14 10 -22 0 -36"/><path d="M222 70 c-10 -14 10 -22 0 -36"/>
+  </g>
+  <ellipse cx="200" cy="214" rx="120" ry="22" fill="#E7D3D6"/>
+  <path d="M110 204 a90 90 0 0 1 180 0 Z" fill="#7B2D3A"/>
+  <path d="M132 190 a68 68 0 0 1 50 -58" fill="none" stroke="#F4E4E6" stroke-width="6" stroke-linecap="round" opacity=".5"/>
+  <rect x="96" y="202" width="208" height="12" rx="6" fill="#5E2230"/>
+  <circle cx="200" cy="108" r="9" fill="#5E2230"/>
+  <g fill="#5E2230">
+    <rect x="42" y="118" width="7" height="110" rx="3"/>
+    <path d="M34 118 h23 v26 a11.5 11.5 0 0 1 -23 0Z"/>
+    <path d="M352 118 c18 8 18 52 0 60 v50 h-7 V118Z"/>
+  </g>
+  <g fill="#F4E4E6"><rect x="39" y="118" width="3" height="22"/><rect x="44" y="118" width="3" height="22"/><rect x="49" y="118" width="3" height="22"/></g>
+</svg>

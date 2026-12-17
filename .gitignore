@@ -1,0 +1,21 @@
+# Documentación interna del equipo: enunciados, informes, fichas técnicas y diagramas de trabajo.
+# El repositorio solo contiene lo necesario para ejecutar los prototipos.
+*.docx
+*.doc
+*.pdf
+*.drawio
+*.drawio.png
+*.drawio.svg
+~$*
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Dependencias y temporales
+node_modules/
+*.log
+*.tmp
