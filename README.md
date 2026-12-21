@@ -6,7 +6,7 @@ Portal de prototipos de la Evaluación Nacional de Especialidad. Ingeniería en 
 | --- | --- | --- |
 | Tarea 1 · Minimarket La Esquina | Sin prototipo en el repositorio | `tarea1_minimarket/` |
 | Tarea 2 · Bike Orange | Prototipo funcional según informe técnico | `tarea2_bikeorange/` |
-| Tarea 3 · Holding Triple A | Pendiente de desarrollo | `tarea3_holdingtriplea/` |
+| Tarea 3 · Holding Triple A | Prototipo funcional según informe técnico | `tarea3_holdingtriplea/` |
 | Tarea 4 · Restaurante Siglo XXI | Pendiente de desarrollo | `tarea4_restaurantesigloxxi/` |
 
 ## Ejecución local
@@ -17,12 +17,12 @@ El proyecto es estático: HTML5, CSS3 y módulos ES, sin compilación ni depende
 python -m http.server 8080 --bind 127.0.0.1
 ```
 
-Luego abre `http://127.0.0.1:8080/` para el portal o `http://127.0.0.1:8080/tarea2_bikeorange/` para Bike Orange.
+Luego abre `http://127.0.0.1:8080/` para el portal, `http://127.0.0.1:8080/tarea2_bikeorange/` para Bike Orange o `http://127.0.0.1:8080/tarea3_holdingtriplea/` para Holding Triple A.
 
 Bibliotecas cargadas desde CDN con versión fija (requieren conexión):
 
 - Leaflet 1.9.4 con teselas de OpenStreetMap.
-- Lucide 0.469.0.
+- Lucide 0.469.0 (Bike Orange y Holding Triple A).
 - Google Fonts: Manrope, Inter e Instrument Serif.
 
 Si la cartografía no carga, el recorrido sigue funcionando con el listado de puntos y los controles de simulación.
@@ -45,6 +45,12 @@ Las 24 pruebas cubren la lógica de negocio con Node.js 18 o superior, siguiendo
 node --test "tarea2_bikeorange/tests/*.test.mjs"
 ```
 
+Holding Triple A cuenta con 15 pruebas de lógica (casos PF‑01 a PF‑10 del informe técnico):
+
+```powershell
+node --test "tarea3_holdingtriplea/tests/*.test.mjs"
+```
+
 ## Credenciales demostrativas
 
 Son credenciales ficticias, válidas solo para evaluar el prototipo.
@@ -55,6 +61,16 @@ Son credenciales ficticias, válidas solo para evaluar el prototipo.
 | Administrador | `admin@bikeorange.demo` | `AdminDemo2026` |
 
 La administración está en `#/admin` y en el enlace «Administración» del pie de página.
+
+Holding Triple A (también visibles en el panel «Accesos de demostración» del inicio de sesión):
+
+| Usuario | Contraseña | Perfil | Estado |
+| --- | --- | --- | --- |
+| `admin` | `Admin.Demo26` | Administrador · Holding | Activo |
+| `austral` | `Austral.Demo26` | Encargado · Austral Corp | Activo |
+| `american` | `American.Demo26` | Encargado · American Tur | Activo |
+| `astral` | `Astral.Demo26` | Encargado · Astral Trip | Activo |
+| `demo_inactivo` | `Inactivo.Demo26` | Encargado · Austral Corp | Inactivo |
 
 ## Bike Orange: alcance
 
@@ -91,6 +107,25 @@ Pantallas del informe técnico:
 - **Recorrido activo:** se mantiene en memoria. Al salir de la pantalla queda en pausa y puede reanudarse; al recargar la página se descarta (no hay recuperación de recorridos).
 - **Identidad comercial:** nombre, uno de cuatro logotipos vectoriales y color principal con validación de contraste AA (4,5:1). Puede restablecerse a los valores predeterminados.
 
+## Holding Triple A: alcance
+
+| Código | Pantalla | Ruta |
+| --- | --- | --- |
+| HT‑01 | Inicio de sesión | `#/login` |
+| HT‑02 | Panel general | `#/panel` |
+| HT‑03 | Trabajadores, asistencia e historial | `#/trabajadores` |
+| HT‑04 | Reportes y exportación CSV | `#/reportes` |
+| HT‑05 | Usuarios | `#/usuarios` |
+
+- **Datos iniciales:** 300 trabajadores ficticios activos (100 por empresa) con RUN válidos, y asistencia de los 30 días anteriores en días hábiles. El día de la primera carga queda con 138 en jornada, 114 jornadas finalizadas y 48 sin registro (84 % con entrada).
+- **Asistencia:** registro manual de una entrada y una salida por día, con fecha automática; la salida debe ser posterior a la entrada. Cada registro conserva la empresa del trabajador al momento de la entrada.
+- **Reportes:** REP‑01 a REP‑05 (estado civil, comuna, total por empresa, asistencia por trabajador y por empresa). El CSV usa UTF‑8, separador punto y coma, protección ante fórmulas e incluye todas las filas filtradas.
+- **Persistencia:** `localStorage` con las claves `ht_companies`, `ht_workers`, `ht_attendance`, `ht_users`, `ht_session`, `ht_settings` y `ht_seed_version`. Se inicializa una sola vez; ante datos dañados informa el error sin reiniciar.
+- **Acceso:** demostrativo, con contraseñas en hash SHA‑256 con sal en el navegador. No constituye seguridad real.
+- **Fecha de los datos:** la distribución del día actual corresponde a la fecha de la primera carga. En días posteriores, los trabajadores aparecen «sin registro» hasta que se registre su asistencia.
+
+Los wireframes de baja fidelidad (`.drawio` y PNG) están en `tarea3_holdingtriplea/wireframes/` y, como el resto de la documentación de trabajo, no se versionan.
+
 ## Estructura
 
 ```
@@ -98,7 +133,7 @@ index.html                    Portal ENE 2026
 assets/                       Estilos e ilustraciones del portal
 tarea1_minimarket/            Tarea 1
 tarea2_bikeorange/            Tarea 2: prototipo Bike Orange (css, js, data, assets, tests)
-tarea3_holdingtriplea/        Tarea 3 (reservado)
+tarea3_holdingtriplea/        Tarea 3: prototipo Holding Triple A (css, js, assets, tests)
 tarea4_restaurantesigloxxi/   Tarea 4 (reservado)
 ```
 
