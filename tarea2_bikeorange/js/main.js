@@ -1,51 +1,33 @@
-// Punto de entrada de Bike Orange: datos iniciales, enrutador por hash y estructuras de navegación.
+// Punto de entrada de Bike Orange: datos iniciales, enrutador por hash y siete pantallas (BO-01 a BO-07).
 import { app } from './app.js';
-import { t, loc } from './core/i18n.js';
-import { refreshIcons, openModal, toast, esc } from './core/dom.js';
+import { refreshIcons, toast } from './core/dom.js';
 import { isPersistent } from './core/storage.js';
 import { ensureSeed } from './services/seeder.js';
-import { purgeExpiredGuestData } from './services/history.js';
-import * as auth from './services/auth.js';
 import * as rideSvc from './services/ride.js';
-import * as catalog from './services/catalog.js';
-import { explorerShell, bindExplorerShell, adminShell, bindAdminShell, immersiveShell } from './components/layout.js';
+import { publicShell, bindPublicShell, adminShell, bindAdminShell, immersiveShell } from './components/layout.js';
 
 import home from './views/home.js';
-import access from './views/access.js';
-import survey from './views/survey.js';
 import explore from './views/explore.js';
 import detail from './views/detail.js';
 import ride from './views/ride.js';
 import summary from './views/summary.js';
 import profile from './views/profile.js';
-import mine from './views/mine.js';
-import evolution from './views/evolution.js';
 import adminLogin from './views/admin/login.js';
-import adminDashboard from './views/admin/dashboard.js';
 import adminExperiences from './views/admin/experiences.js';
 import adminEditor from './views/admin/editor.js';
 import adminBrand from './views/admin/brand.js';
-import adminStats from './views/admin/stats.js';
-import adminSettings from './views/admin/settings.js';
 
 const ROUTES = [
-  { path: '/', view: home },
-  { path: '/acceso', view: access },
-  { path: '/encuesta', view: survey },
-  { path: '/explorar', view: explore },
-  { path: '/experiencia/:id', view: detail },
-  { path: '/recorrido', view: ride, shell: 'immersive' },
-  { path: '/resumen/:id', view: summary },
-  { path: '/perfil', view: profile, requires: 'explorer' },
-  { path: '/mis-experiencias', view: mine },
-  { path: '/evolucion', view: evolution },
-  { path: '/admin', view: adminLogin, shell: 'plain' },
-  { path: '/admin/panel', view: adminDashboard, shell: 'admin' },
+  { path: '/', view: home },                                   // BO-01 Inicio
+  { path: '/explorar', view: explore },                        // BO-02 Explorar
+  { path: '/experiencia/:id', view: detail },                  // BO-03 Detalle
+  { path: '/recorrido', view: ride, shell: 'immersive' },      // BO-04 Recorrido
+  { path: '/resumen', view: summary },                         // BO-05 Resumen
+  { path: '/perfil', view: profile },                          // BO-06 Mi perfil
+  { path: '/admin', view: adminLogin, shell: 'plain' },        // BO-07 Administración
   { path: '/admin/experiencias', view: adminExperiences, shell: 'admin' },
   { path: '/admin/editor/:id', view: adminEditor, shell: 'admin' },
-  { path: '/admin/identidad', view: adminBrand, shell: 'admin' },
-  { path: '/admin/estadisticas', view: adminStats, shell: 'admin' },
-  { path: '/admin/configuracion', view: adminSettings, shell: 'admin' }
+  { path: '/admin/marca', view: adminBrand, shell: 'admin' }
 ];
 
 function match(path) {
@@ -68,29 +50,28 @@ async function render() {
   if (!found) { app.navigate('/'); return; }
   const { route, params } = found;
 
-  const adminCtx = auth.adminSession();
-  if (route.shell === 'admin' && !adminCtx) { app.navigate('/admin'); return; }
-  if (route.path === '/admin' && adminCtx) { app.navigate('/admin/panel'); return; }
-  if (route.requires === 'explorer' && !app.user) { app.navigate('/acceso'); return; }
+  // RN-11: la gestión de experiencias y de la marca exige el perfil administrativo.
+  const admin = app.admin;
+  if (route.shell === 'admin' && !admin) { app.navigate('/admin'); return; }
+  if (route.path === '/admin' && admin) { app.navigate('/admin/experiencias'); return; }
 
   try { cleanup?.(); } catch { /* vista anterior */ }
   cleanup = null;
-  app.applyEnvironment(route.shell === 'admin' ? adminCtx.operatorId : undefined);
+  app.applyEnvironment();
 
-  shell.innerHTML = route.shell === 'admin' ? adminShell(path, adminCtx)
+  shell.innerHTML = route.shell === 'admin' ? adminShell(path, admin)
     : route.shell === 'immersive' || route.shell === 'plain' ? immersiveShell()
-    : explorerShell(path);
+    : publicShell(path);
   const viewEl = document.getElementById('view');
   try {
-    cleanup = (await route.view(viewEl, { params, path, admin: adminCtx })) || null;
+    cleanup = (await route.view(viewEl, { params, path })) || null;
   } catch (err) {
     console.error(err);
-    viewEl.innerHTML = `<section class="page"><div class="empty"><h1>${esc(t('error.title'))}</h1><p>${esc(t('error.text'))}</p><a class="btn btn--primary" href="#/">${esc(t('nav.home'))}</a></div></section>`;
+    viewEl.innerHTML = `<section class="page"><div class="container"><div class="empty"><h1>Algo no salió como esperábamos</h1><p>Vuelve a intentarlo desde el inicio.</p><a class="btn btn--primary" href="#/">Ir al inicio</a></div></div></section>`;
   }
   refreshIcons(shell);
-  const h1 = shell.querySelector('h1, .survey-q');
-  const opName = route.shell === 'admin' ? (catalog.getOperator(adminCtx.operatorId)?.name || app.operator.name) : app.operator.name;
-  document.title = `${h1 ? h1.textContent.trim() + ' · ' : ''}${route.shell === 'admin' ? t('admin.tag') + ' · ' : ''}${opName}`;
+  const h1 = shell.querySelector('h1');
+  document.title = `${h1 ? `${h1.textContent.trim()} · ` : ''}${route.shell === 'admin' ? 'Administración · ' : ''}${app.brand.name}`;
   if (path !== lastPath) {
     window.scrollTo(0, 0);
     if (lastPath !== null) document.getElementById('main')?.focus({ preventScroll: true });
@@ -101,40 +82,17 @@ async function render() {
 app.rerender = () => render();
 
 async function boot() {
-  try {
-    await ensureSeed();
-  } catch (err) {
-    console.error(err);
-  }
-  const purge = purgeExpiredGuestData();
+  try { await ensureSeed(); } catch (err) { console.error(err); }
   app.applyEnvironment();
-  bindExplorerShell(shell);
+  bindPublicShell(shell);
   bindAdminShell(shell);
-  // RN-33: tras recargar o reabrir, el recorrido guardado queda pausado (no se cuenta el tiempo con la aplicación cerrada).
-  const saved = rideSvc.getActive(app.owner);
-  if (saved) rideSvc.recover(saved);
+  // El recorrido activo vive en memoria: se advierte antes de recargar o cerrar la página.
+  window.addEventListener('beforeunload', (ev) => {
+    if (rideSvc.getActive()) { ev.preventDefault(); ev.returnValue = ''; }
+  });
   window.addEventListener('hashchange', render);
   await render();
-  if (!isPersistent()) toast(t('storage.unavailable'), { type: 'warning', timeout: 8000 });
-  if (purge.removedRuns) toast(t('guest.expired', { n: purge.removedRuns }), { type: 'info', timeout: 7000 });
-  offerRecovery();
-}
-
-/** Al regresar se ofrece recuperar el recorrido guardado; cerrar el navegador no lo finaliza. */
-function offerRecovery() {
-  const run = rideSvc.getActive(app.owner);
-  if (!run || location.hash.startsWith('#/recorrido')) return;
-  rideSvc.recover(run);
-  const exp = catalog.getExperience(run.experienceId);
-  if (!exp) { rideSvc.discard(run); return; }
-  openModal({
-    title: t('ride.savedTitle'), labelledIcon: 'history', size: 'sm',
-    body: `<p>${esc(t('ride.savedText', { name: loc(exp.name), n: run.visited.length }))}</p>`,
-    actions: [
-      { label: t('ride.later'), variant: 'ghost', value: 'later' },
-      { label: t('ride.recover'), variant: 'primary', value: 'go', icon: 'play' }
-    ]
-  }).then((r) => { if (r === 'go') app.navigate('/recorrido'); else app.rerender(); });
+  if (!isPersistent()) toast('El almacenamiento del navegador no está disponible: los cambios no se conservarán al cerrar.', { type: 'warning', timeout: 8000 });
 }
 
 boot();

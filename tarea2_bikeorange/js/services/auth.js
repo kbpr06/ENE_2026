@@ -1,7 +1,7 @@
-// Autenticación y sesiones DEMOSTRATIVAS. No constituyen seguridad productiva:
-// todo se guarda en el navegador y cualquier persona con acceso al dispositivo puede modificarlo.
+// Acceso DEMOSTRATIVO (RF-01, RN-01, RN-02, RN-11). No constituye seguridad productiva:
+// los datos se guardan en el navegador y cualquier persona con acceso al dispositivo puede modificarlos.
 import * as db from '../core/storage.js';
-import { KEYS } from '../config.js';
+import { KEYS, EXPLORER_TYPES } from '../config.js';
 import { isEmail, normalizeEmail, validate, required } from '../core/validation.js';
 
 export async function hashPassword(password, salt) {
@@ -17,73 +17,68 @@ export async function hashPassword(password, salt) {
   return `fnv_${(h >>> 0).toString(16)}`;
 }
 
-/* ---------- Sesión ---------- */
-export function getSession() {
-  let s = db.getObject(KEYS.session);
-  if (!s || !s.guestId) {
-    s = { role: 'guest', userId: null, guestId: db.uid('guest'), admin: null, startedAt: new Date().toISOString() };
-    db.setObject(KEYS.session, s);
-  }
-  return s;
+/* ---------- Sesión (bo_session: identificador y rol demostrativo) ---------- */
+export function getSession() { return db.getObject(KEYS.session); }
+function openSession(user) {
+  return db.setObject(KEYS.session, { id: db.uid('ses'), userId: user.id, role: user.role, startedAt: new Date().toISOString() });
 }
-function saveSession(patch) { return db.setObject(KEYS.session, { ...getSession(), ...patch }); }
+export function logout() { db.clearKey(KEYS.session); }
 
-export function currentUser() {
+function sessionUser(role) {
   const s = getSession();
-  return s.role === 'explorer' && s.userId ? db.get(KEYS.users, s.userId) : null;
+  if (!s || s.role !== role) return null;
+  const user = db.get(KEYS.users, s.userId);
+  return user && user.role === role ? user : null;
 }
-export function isRegistered() { return !!currentUser(); }
-/** Propietario de los datos personales: cuenta registrada o identificador de invitado del dispositivo. */
-export function ownerId() { const u = currentUser(); return u ? u.id : getSession().guestId; }
-export function isGuestOwner(id) { return String(id).startsWith('guest_'); }
+/** Explorador registrado con sesión iniciada. */
+export const currentUser = () => sessionUser('explorer');
+/** Perfil administrativo con sesión iniciada (RN-11). */
+export const currentAdmin = () => sessionUser('admin');
 
-export function continueAsGuest() { return saveSession({ role: 'guest', userId: null }); }
+/* ---------- Invitado: solo en memoria, sin historial permanente (RN-01) ---------- */
+let guest = null;
+export function startGuest(explorerType) {
+  if (!EXPLORER_TYPES[explorerType]) throw new Error('Selecciona si eres turista o ciudadano local.');
+  guest = { id: 'guest', name: 'Invitado', explorerType };
+  return guest;
+}
+export function currentGuest() { return guest; }
+export function endGuest() { guest = null; }
 
-/* ---------- Registro y acceso de exploradores ---------- */
+/* ---------- Registro e inicio de sesión de exploradores ---------- */
 export function registerErrors(data) {
   const errors = validate(data, {
-    name: [[required, 'form.required'], [(v) => String(v).length >= 2 && String(v).length <= 60, 'form.nameLength']],
-    email: [[required, 'form.required'], [isEmail, 'form.email']],
-    password: [[required, 'form.required'], [(v) => String(v).length >= 8, 'form.passwordLength']],
-    confirm: [[required, 'form.required'], [(v, d) => v === d.password, 'form.passwordMatch']]
+    name: [[required, 'Ingresa tu nombre.'], [(v) => String(v).trim().length >= 2 && String(v).trim().length <= 60, 'El nombre debe tener entre 2 y 60 caracteres.']],
+    email: [[required, 'Ingresa tu correo.'], [isEmail, 'Ingresa un correo válido, por ejemplo nombre@dominio.cl.']],
+    password: [[required, 'Ingresa una contraseña.'], [(v) => String(v).length >= 8, 'La contraseña debe tener al menos 8 caracteres.']],
+    explorerType: [[(v) => !!EXPLORER_TYPES[v], 'Selecciona si eres turista o ciudadano local.']]
   });
-  if (!errors.email && db.findOne(KEYS.users, (u) => u.email === normalizeEmail(data.email))) errors.email = 'form.emailTaken';
+  if (!errors.email && db.findOne(KEYS.users, (u) => u.email === normalizeEmail(data.email))) errors.email = 'Este correo ya está registrado.';
   return errors;
 }
 
-export async function register({ name, email, password }) {
+export async function register(data) {
+  const errors = registerErrors(data);
+  if (Object.keys(errors).length) { const e = new Error('Datos de registro no válidos.'); e.errors = errors; throw e; }
   const salt = db.uid('salt');
   const user = db.insert(KEYS.users, {
-    role: 'explorer', name: String(name).trim(), email: normalizeEmail(email),
-    salt, passwordHash: await hashPassword(password, salt)
-  }, { prefix: 'usr', unique: (u) => u.email === normalizeEmail(email) });
-  saveSession({ role: 'explorer', userId: user.id });
+    role: 'explorer', name: String(data.name).trim(), email: normalizeEmail(data.email), explorerType: data.explorerType,
+    salt, passwordHash: await hashPassword(data.password, salt)
+  }, { prefix: 'usr', unique: (u) => u.email === normalizeEmail(data.email) });
+  openSession(user);
   return user;
 }
 
+/** Inicia sesión con el rol indicado. Las credenciales de otro rol no permiten el acceso. */
 export async function login(email, password, role = 'explorer') {
   const user = db.findOne(KEYS.users, (u) => u.email === normalizeEmail(email) && u.role === role);
   if (!user || !user.passwordHash) return null;
   if ((await hashPassword(password, user.salt)) !== user.passwordHash) return null;
-  if (role === 'explorer') saveSession({ role: 'explorer', userId: user.id });
-  else saveSession({ admin: { userId: user.id, operatorId: user.operatorId } });
+  openSession(user);
   return user;
 }
 
-export function logout() {
-  // Se crea un nuevo identificador de invitado para no mezclar datos con la cuenta cerrada.
-  return saveSession({ role: 'guest', userId: null, guestId: db.uid('guest') });
+export function updateExplorerType(userId, explorerType) {
+  if (!EXPLORER_TYPES[explorerType]) throw new Error('Tipo de explorador no válido.');
+  return db.update(KEYS.users, userId, { explorerType });
 }
-
-export function updateProfile(userId, { name }) {
-  return db.update(KEYS.users, userId, { name: String(name).trim() });
-}
-
-/* ---------- Operadores (entorno administrativo separado, RN-61) ---------- */
-export function adminSession() {
-  const a = getSession().admin;
-  if (!a) return null;
-  const user = db.get(KEYS.users, a.userId);
-  return user && user.role === 'operator' ? { user, operatorId: user.operatorId } : null;
-}
-export function adminLogout() { saveSession({ admin: null }); }

@@ -1,104 +1,89 @@
-// BO-16. Gestión de experiencias: crear, editar, previsualizar, publicar, despublicar, archivar y restaurar.
+// BO-07. Listado de experiencias: crear, editar, publicar y despublicar (RF-07).
 import { app } from '../../app.js';
-import { t, loc, formatDate } from '../../core/i18n.js';
-import { esc, icon, on, openModal, confirmDialog, toast, refreshIcons } from '../../core/dom.js';
+import { esc, icon, on, openModal, confirmDialog, toast, showErrors, refreshIcons } from '../../core/dom.js';
+import { formatDate } from '../../core/format.js';
+import { pageHeader, catLabel } from '../../components/cards.js';
 import * as admin from '../../services/admin.js';
-import { publicationIssues, pointsOf } from '../../services/catalog.js';
-import { query } from '../common.js';
+import { publicationIssues, PUBLICATION_CHECKS } from '../../services/catalog.js';
+import { STATUSES } from '../../config.js';
 
-const STATUS_ICON = { draft: 'file-pen', published: 'globe', unpublished: 'eye-off', archived: 'archive' };
-let filter = { q: '', status: 'all' };
+const STATUS_ICON = { draft: 'file-pen', published: 'globe', unpublished: 'eye-off' };
+export const statusBadge = (s) => `<span class="status status--${s}">${icon(STATUS_ICON[s])}${esc(STATUSES[s])}</span>`;
 
-export function statusBadge(s) {
-  return `<span class="status status--${s}">${icon(STATUS_ICON[s])}${esc(t(`expStatus.${s}`))}</span>`;
+/** Ventana con los requisitos pendientes de publicación. */
+export function showIssues(issues) {
+  return openModal({
+    title: 'No es posible publicar', labelledIcon: 'circle-alert', size: 'sm',
+    body: `<p>Completa estos requisitos antes de publicar:</p><ul class="issue-list">${PUBLICATION_CHECKS.filter(([k]) => issues.includes(k)).map(([, l]) => `<li>${icon('circle-x')}<span>${esc(l)}</span></li>`).join('')}</ul>`,
+    actions: [{ label: 'Entendido', variant: 'primary' }]
+  });
 }
 
-export default function experiences(root, { admin: ctx }) {
-  const opId = ctx.operatorId;
+/** Publica o despublica con confirmación; devuelve true si el estado cambió. */
+export async function changeStatus(exp, action) {
+  if (action === 'unpublish' && !(await confirmDialog({ title: 'Despublicar experiencia', message: `«${exp.name}» dejará de mostrarse en el catálogo público.`, confirmLabel: 'Despublicar', icon: 'eye-off' }))) return false;
+  try {
+    admin.setStatus(exp.id, action);
+    toast(action === 'publish' ? `«${exp.name}» está publicada en el catálogo.` : `«${exp.name}» se retiró del catálogo.`, { type: 'success' });
+    return true;
+  } catch (err) {
+    if (err.issues) showIssues(err.issues); else toast(err.message, { type: 'error' });
+    return false;
+  }
+}
+
+export default function experiences(root) {
   const draw = (focusSel) => {
-    const all = admin.experiencesOf(opId);
-    const rows = all.filter((e) => (filter.status === 'all' || e.status === filter.status)
-      && (!filter.q || loc(e.name).toLowerCase().includes(filter.q.toLowerCase())));
+    const rows = admin.listExperiences();
     root.innerHTML = `
     <section class="admin-page">
-      <header class="page-head"><div><h1>${esc(t('admin.expTitle'))}</h1><p class="page-lead">${esc(t('admin.expLead'))}</p></div>
-        <div class="page-head-actions"><button type="button" class="btn btn--primary" data-action="new">${icon('plus')}<span>${esc(t('admin.newExp'))}</span></button></div></header>
-      <div class="toolbar">
-        <label class="search-inline">${icon('search')}<span class="sr-only">${esc(t('admin.searchExp'))}</span><input type="search" data-filter="q" value="${esc(filter.q)}" placeholder="${esc(t('admin.searchExp'))}"></label>
-        <label class="field field--inline"><span class="field-label">${esc(t('admin.statusFilter'))}</span>
-          <select data-filter="status">${['all', 'draft', 'published', 'unpublished', 'archived'].map((s) => `<option value="${s}" ${filter.status === s ? 'selected' : ''}>${esc(s === 'all' ? t('explore.all') : t(`expStatus.${s}`))} (${s === 'all' ? all.length : all.filter((e) => e.status === s).length})</option>`).join('')}</select></label>
-      </div>
+      ${pageHeader({ title: 'Experiencias', text: 'Crea y edita experiencias, sus puntos y desafíos. Solo las publicadas aparecen en el catálogo.', actions: `<button type="button" class="btn btn--primary" data-action="new">${icon('plus')}<span>Nueva experiencia</span></button>` })}
       <div class="table-wrap">
         <table class="table table--admin">
-          <caption class="sr-only">${esc(t('admin.expTitle'))}</caption>
-          <thead><tr><th scope="col">${esc(t('admin.col.exp'))}</th><th scope="col">${esc(t('admin.col.status'))}</th><th scope="col">${esc(t('admin.col.type'))}</th><th scope="col">${esc(t('admin.col.updated'))}</th><th scope="col"><span class="sr-only">${esc(t('admin.col.actions'))}</span></th></tr></thead>
+          <caption class="sr-only">Experiencias registradas</caption>
+          <thead><tr><th scope="col">Experiencia</th><th scope="col">Estado</th><th scope="col">Actualización</th><th scope="col"><span class="sr-only">Acciones</span></th></tr></thead>
           <tbody>
           ${rows.length ? rows.map((e) => {
             const issues = publicationIssues(e);
-            const name = loc(e.name);
-            const act = (a, ic, label, variant = 'ghost') => `<button type="button" class="btn btn--sm btn--${variant}" data-status-action="${a}" data-id="${esc(e.id)}">${icon(ic)}<span>${esc(label)}</span><span class="sr-only"> ${esc(name)}</span></button>`;
+            const name = esc(e.name);
             return `<tr>
-              <th scope="row"><span class="cell-title">${esc(name)}</span><span class="cell-sub">${esc(t('admin.nPoints', { n: pointsOf(e.id).length }))}${issues.length && e.status !== 'published' ? ` · <span class="warn-text">${esc(t('admin.nIssues', { n: issues.length }))}</span>` : ''}</span></th>
+              <th scope="row"><span class="cell-title">${name}</span><span class="cell-sub">${esc(e.category ? catLabel(e.category) : 'Sin categoría')} · ${e.points.length} puntos · ${e.challenges.length} desafíos${issues.length && e.status !== 'published' ? ` · <span class="warn-text">${issues.length} pendientes</span>` : ''}</span></th>
               <td>${statusBadge(e.status)}</td>
-              <td>${esc(t(e.mode === 'preview' ? 'exp.preview' : 'admin.full'))}</td>
               <td>${esc(formatDate(e.updatedAt || e.createdAt))}</td>
               <td class="cell-actions">
-                ${e.status !== 'archived' ? `<a class="btn btn--sm btn--outline" href="#/admin/editor/${esc(e.id)}">${icon('pencil')}<span>${esc(t('admin.edit'))}</span><span class="sr-only"> ${esc(name)}</span></a>` : ''}
-                ${e.status !== 'archived' ? `<a class="btn btn--sm btn--ghost" href="#/admin/editor/${esc(e.id)}?tab=publish">${icon('eye')}<span>${esc(t('admin.preview'))}</span><span class="sr-only"> ${esc(name)}</span></a>` : ''}
-                ${['draft', 'unpublished'].includes(e.status) ? act('publish', 'globe', t('admin.publish'), 'primary') : ''}
-                ${e.status === 'published' ? act('unpublish', 'eye-off', t('admin.unpublish')) : ''}
-                ${e.status !== 'archived' ? act('archive', 'archive', t('admin.archive')) : act('restore', 'archive-restore', t('admin.restore'), 'outline')}
+                <a class="btn btn--sm btn--outline" href="#/admin/editor/${esc(e.id)}">${icon('pencil')}<span>Editar</span><span class="sr-only"> ${name}</span></a>
+                ${e.status === 'published'
+                  ? `<button type="button" class="btn btn--sm btn--ghost" data-status="unpublish" data-id="${esc(e.id)}">${icon('eye-off')}<span>Despublicar</span><span class="sr-only"> ${name}</span></button>`
+                  : `<button type="button" class="btn btn--sm btn--primary" data-status="publish" data-id="${esc(e.id)}">${icon('globe')}<span>Publicar</span><span class="sr-only"> ${name}</span></button>`}
               </td></tr>`;
-          }).join('') : `<tr><td colspan="5"><p class="muted center">${esc(t('admin.noExp'))}</p></td></tr>`}
+          }).join('') : '<tr><td colspan="4"><p class="muted center">No hay experiencias registradas.</p></td></tr>'}
           </tbody>
         </table>
       </div>
-      <p class="muted small">${icon('info')}<span>${esc(t('admin.statesNote'))}</span></p>
+      <p class="muted small">${icon('info')}<span>Estados: borrador (en preparación), publicada (visible en el catálogo) y despublicada (retirada del catálogo).</span></p>
     </section>`;
-    refreshIcons(root);
     if (focusSel) root.querySelector(focusSel)?.focus();
+    refreshIcons(root);
   };
   draw();
 
   const createNew = async () => {
-    const r = await openModal({
-      title: t('admin.newExp'), labelledIcon: 'plus',
-      body: `<form class="form" novalidate><div class="field"><label class="field-label" for="n-name">${esc(t('admin.f.name'))}</label><input id="n-name" name="name" maxlength="80" required autofocus></div><p class="muted small">${esc(t('admin.newHint'))}</p></form>`,
-      actions: [{ label: t('common.cancel'), variant: 'ghost' }, { label: t('admin.create'), variant: 'primary', handler: (dlg) => {
-        const input = dlg.querySelector('#n-name');
-        try { return admin.createExperience(opId, { name: input.value }).id; } catch (err) {
-          dlg.querySelector('.field-error')?.remove();
-          input.insertAdjacentHTML('afterend', `<p class="field-error" role="alert">${esc(t(err.message))}</p>`);
-          input.setAttribute('aria-invalid', 'true'); input.focus();
-          return false;
-        }
+    const id = await openModal({
+      title: 'Nueva experiencia', labelledIcon: 'plus', size: 'sm',
+      body: `<form class="form" novalidate><div class="field"><label class="field-label" for="n-name">Nombre</label><input id="n-name" name="name" maxlength="80" required autofocus></div><p class="muted small">Se creará como borrador. Luego completa su información, puntos y trazado.</p></form>`,
+      actions: [{ label: 'Cancelar', variant: 'ghost' }, { label: 'Crear', variant: 'primary', handler: (dlg) => {
+        const form = dlg.querySelector('form');
+        try { return admin.createExperience({ name: form.name.value }).id; } catch (err) { showErrors(form, { name: err.message }); return false; }
       } }]
     });
-    if (r && r !== true) { toast(t('admin.created'), { type: 'success' }); app.navigate(`/admin/editor/${r}`); }
+    if (typeof id === 'string') { toast('Experiencia creada como borrador.', { type: 'success' }); app.navigate(`/admin/editor/${id}`); }
   };
-  if (query().nueva) setTimeout(createNew, 50);
 
   const offs = [
     on(root, 'click', '[data-action="new"]', createNew),
-    on(root, 'input', '[data-filter="q"]', (ev) => { filter.q = ev.target.value; draw('[data-filter="q"]'); }),
-    on(root, 'change', '[data-filter="status"]', (ev) => { filter.status = ev.target.value; draw('[data-filter="status"]'); }),
-    on(root, 'click', '[data-status-action]', async (ev, b) => {
-      const action = b.dataset.statusAction;
-      const exp = admin.ownExperience(b.dataset.id, opId);
-      if (['unpublish', 'archive'].includes(action)) {
-        const ok = await confirmDialog({ title: t(`admin.confirm.${action}`), message: t(`admin.confirm.${action}.text`, { name: loc(exp.name) }), danger: action === 'archive', icon: action === 'archive' ? 'archive' : 'eye-off' });
-        if (!ok) return;
-      }
-      try {
-        const res = admin.changeStatus(exp.id, opId, action);
-        toast(t(`admin.done.${action}`, { name: loc(exp.name), status: t(`expStatus.${res.status}`) }), { type: 'success' });
-        draw();
-      } catch (err) {
-        if (err.issues) {
-          openModal({ title: t('admin.cannotPublish'), labelledIcon: 'circle-alert', body: `<p>${esc(t('admin.cannotPublishText'))}</p><ul class="issue-list">${err.issues.map((i) => `<li>${icon('circle-x')}<span>${esc(t(i))}</span></li>`).join('')}</ul>`, actions: [{ label: t('admin.goEdit'), variant: 'primary', value: 'edit' }] })
-            .then((r) => { if (r === 'edit') app.navigate(`/admin/editor/${exp.id}?tab=publish`); });
-        } else toast(t(err.message), { type: 'error' });
-      }
+    on(root, 'click', '[data-status]', async (ev, b) => {
+      const exp = admin.experience(b.dataset.id);
+      if (await changeStatus(exp, b.dataset.status)) draw(`[data-id="${exp.id}"]`);
     })
   ];
   return () => offs.forEach((f) => f());

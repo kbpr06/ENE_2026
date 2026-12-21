@@ -1,7 +1,6 @@
 // Envoltorio de Leaflet + OpenStreetMap. Si la librería o la cartografía no cargan,
 // la vista conserva la alternativa textual (listado de puntos) y se informa la limitación.
 import { esc } from '../core/dom.js';
-import { t } from '../core/i18n.js';
 
 export const mapAvailable = () => typeof globalThis.L !== 'undefined';
 
@@ -24,7 +23,7 @@ export function createMap(el, { center = [-33.4378, -70.6505], zoom = 14, intera
   layer.on('tileload', () => { loaded++; });
   layer.addTo(map);
   // Leaflet necesita recalcular su tamaño cuando el contenedor aparece tras el renderizado.
-  setTimeout(() => map.invalidateSize(), 60);
+  setTimeout(() => { if (map._mapPane) map.invalidateSize(); }, 60);
   return map;
 }
 
@@ -36,7 +35,7 @@ export function drawRoute(map, coords, color = getComputedStyle(document.documen
   return line;
 }
 
-/** Marcador numerado: pendiente, próximo destino o visitado (con indicador de confirmación). */
+/** Marcador numerado: pendiente, próximo destino o visitado (símbolo ✓, no solo color). */
 export function pointIcon(n, state) {
   const L = globalThis.L;
   const symbol = state === 'visited' ? '✓' : n;
@@ -64,16 +63,10 @@ export function addPointMarkers(map, points, stateOf = () => 'pending', onClick)
 export function fitTo(map, coords, padding = 30) {
   const L = globalThis.L;
   if (!map || !coords.length) return;
-  map.fitBounds(L.latLngBounds(coords), { padding: [padding, padding] });
-}
-
-/** Zonas de activación (proximidad) alrededor de los puntos. */
-export function addZones(map, points, radius) {
-  const L = globalThis.L;
-  if (!map) return [];
-  return points.map((p) => L.circle([p.lat, p.lng], { radius, color: '#287354', weight: 1, opacity: 0.5, fillOpacity: 0.06, interactive: false }).addTo(map));
+  // Sin animación: si la vista se redibuja durante un zoom animado, Leaflet falla al eliminar el mapa.
+  map.fitBounds(L.latLngBounds(coords), { padding: [padding, padding], animate: false });
 }
 
 export function offlineNotice() {
-  return `<div class="map-offline" role="note"><strong>${esc(t('map.offlineTitle'))}</strong><p>${esc(t('map.offlineText'))}</p></div>`;
+  return `<div class="map-offline" role="note"><strong>Mapa no disponible</strong><p>No fue posible cargar la cartografía (requiere conexión). Usa el listado de puntos como alternativa.</p></div>`;
 }

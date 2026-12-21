@@ -27,11 +27,6 @@ legend { padding: 0; }
 .skip-link:focus { top: .75rem; }
 .noscript { padding: 2rem; text-align: center; }
 
-/* Enlaces destacados (panel de accesibilidad) */
-html.a11y-links :is(main, .site-footer, dialog) a:not(.btn):not(.stretched):not(.cat-tile) { text-decoration: underline !important; text-decoration-thickness: 2px !important; background: #FFF3A8; color: #000 !important; border-radius: 2px; }
-html.a11y-links a.btn, html.a11y-links .mainnav-link, html.a11y-links .bottomnav a, html.a11y-links .brand-link, html.a11y-links .profile-chip, html.a11y-links .cat-tile, html.a11y-links .exp-card:has(.stretched) { outline: 2px dashed currentColor; outline-offset: 2px; }
-html.a11y-links .stretched { text-decoration: underline !important; text-decoration-thickness: 2px !important; }
-
 .ic { width: 1.15em; height: 1.15em; flex: none; stroke-width: 2; vertical-align: -.2em; }
 svg.lucide { width: 1.15em; height: 1.15em; flex: none; vertical-align: -.2em; }
 
@@ -61,8 +56,7 @@ p.small .ic, p.muted .ic, .hint .ic { margin-right: .35rem; }
 .mainnav-link:hover { background: var(--brand-softer); color: var(--ink); }
 .mainnav-link[aria-current="page"] { background: var(--ink); color: #fff; }
 .topbar-tools { margin-left: auto; display: flex; align-items: center; gap: .4rem; }
-.lang-select { display: inline-flex; align-items: center; gap: .25rem; border: 1px solid var(--line-strong); border-radius: var(--r-pill); padding: 0 .3rem 0 .6rem; height: 40px; background: var(--surface); }
-.lang-select select { border: 0; background: transparent; font-weight: 600; height: 100%; padding-right: .2rem; cursor: pointer; }
+
 .profile-chip { display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; color: var(--ink); font-weight: 600; padding: .2rem .7rem .2rem .2rem; border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: var(--surface); }
 .profile-chip .avatar { width: 34px; height: 34px; }
 .profile-chip[aria-current="page"] { border-color: var(--ink); }
@@ -92,7 +86,7 @@ p.small .ic, p.muted .ic, .hint .ic { margin-right: .35rem; }
 .footer-inner { width: min(var(--container), 100% - 2rem); margin-inline: auto; display: grid; gap: 1.5rem; }
 .footer-brand p { color: var(--muted); margin: .5rem 0 0; }
 .footer-note { display: flex; gap: .4rem; font-size: .85rem; }
-.footer-contact { font-size: .85rem; color: var(--muted); margin-top: .5rem; }
+
 .footer-links { display: flex; flex-direction: column; gap: .6rem; }
 .footer-links a { display: inline-flex; align-items: center; gap: .45rem; color: var(--ink-2); font-weight: 600; text-decoration: none; }
 .footer-links a:hover { color: var(--brand-ink); text-decoration: underline; }

@@ -1,5 +1,4 @@
 // Utilidades de DOM y componentes de interfaz accesibles (notificaciones, modales, confirmaciones).
-import { t } from './i18n.js';
 
 /** Escapa contenido antes de insertarlo como HTML (manejo seguro de textos de usuarios). */
 export function esc(value) {
@@ -47,7 +46,7 @@ export function toast(message, { type = 'info', timeout = 4200 } = {}) {
   el.className = `toast toast--${type}`;
   el.setAttribute('role', type === 'error' ? 'alert' : 'status');
   const ic = { success: 'circle-check', error: 'circle-alert', warning: 'triangle-alert', info: 'info', reward: 'sparkles' }[type] || 'info';
-  el.innerHTML = `${icon(ic)}<span>${esc(message)}</span><button type="button" class="toast-close" aria-label="${esc(t('common.close'))}">${icon('x')}</button>`;
+  el.innerHTML = `${icon(ic)}<span>${esc(message)}</span><button type="button" class="toast-close" aria-label="Cerrar">${icon('x')}</button>`;
   host.appendChild(el);
   refreshIcons(el);
   const close = () => { el.classList.add('is-leaving'); setTimeout(() => el.remove(), 250); };
@@ -68,7 +67,7 @@ export function openModal({ title, body, actions = [], size = 'md', onMount, dis
         <header class="modal-head">
           ${labelledIcon ? `<span class="modal-icon">${icon(labelledIcon)}</span>` : ''}
           <h2 id="${titleId}" class="modal-title">${esc(title)}</h2>
-          ${dismissible ? `<button type="button" class="icon-btn modal-x" data-close aria-label="${esc(t('common.close'))}">${icon('x')}</button>` : ''}
+          ${dismissible ? `<button type="button" class="icon-btn modal-x" data-close aria-label="Cerrar">${icon('x')}</button>` : ''}
         </header>
         <div class="modal-body">${body}</div>
         ${actions.length ? `<footer class="modal-actions">${actions.map((a, i) => `<button type="button" class="btn ${a.variant ? `btn--${a.variant}` : ''}" data-act="${i}" ${a.value ? `value="${esc(a.value)}"` : ''}>${a.icon ? icon(a.icon) : ''}<span>${esc(a.label)}</span></button>`).join('')}</footer>` : ''}
@@ -118,8 +117,8 @@ export async function confirmDialog({ title, message, confirmLabel, cancelLabel,
     title, size: 'sm', labelledIcon: ic,
     body: `<p>${esc(message)}</p>`,
     actions: [
-      { label: cancelLabel || t('common.cancel'), value: 'no', variant: 'ghost' },
-      { label: confirmLabel || t('common.confirm'), value: 'yes', variant: danger ? 'danger' : 'primary' }
+      { label: cancelLabel || 'Cancelar', value: 'no', variant: 'ghost' },
+      { label: confirmLabel || 'Confirmar', value: 'yes', variant: danger ? 'danger' : 'primary' }
     ]
   });
   return r === 'yes';
@@ -157,6 +156,6 @@ export function showErrors(form, errors) {
   refreshIcons(form);
   const first = form.querySelector('[aria-invalid="true"]');
   first?.focus();
-  announce(t('form.errorsSummary', { n: entries.length }), 'assertive');
+  announce(entries.length === 1 ? 'Revisa el campo marcado.' : `Revisa los ${entries.length} campos marcados.`, 'assertive');
   return false;
 }

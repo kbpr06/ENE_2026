@@ -1,35 +1,33 @@
-// Contexto compartido de la aplicación: sesión, propietario, operador seleccionado e idioma.
+// Contexto compartido de la aplicación: identidad del explorador, perfil administrativo, marca y navegación.
 import * as auth from './services/auth.js';
-import * as catalog from './services/catalog.js';
-import { getSettings, saveSettings, applySettings, applyBrand } from './services/settings.js';
-import { setLang } from './core/i18n.js';
-import { DEFAULT_OPERATOR_SETTINGS } from './config.js';
+import { GUEST_ID } from './services/gamification.js';
+import { getBrand, applyBrand } from './services/brand.js';
+import { getSettings, applySettings } from './services/settings.js';
 
 export const app = {
-  get session() { return auth.getSession(); },
+  /** Explorador registrado con sesión iniciada. */
   get user() { return auth.currentUser(); },
-  get owner() { return auth.ownerId(); },
-  get isGuest() { return !auth.currentUser(); },
-  get settings() { return getSettings(); },
-  get operatorId() {
-    const id = getSettings().operatorId;
-    return catalog.getOperator(id) ? id : 'op_bikeorange';
+  /** Invitado en memoria (sin historial permanente). */
+  get guest() { return auth.currentGuest(); },
+  get admin() { return auth.currentAdmin(); },
+  /** Explorador actual: cuenta registrada, invitado o ninguno. */
+  get explorer() {
+    const u = auth.currentUser();
+    if (u) return { name: u.name, explorerType: u.explorerType, isGuest: false };
+    const g = auth.currentGuest();
+    return g ? { name: g.name, explorerType: g.explorerType, isGuest: true } : null;
   },
-  get operator() { return catalog.getOperator(this.operatorId); },
-  opSettings(operatorId = this.operatorId) {
-    return { ...DEFAULT_OPERATOR_SETTINGS, ...(catalog.getOperator(operatorId)?.settings || {}) };
-  },
+  /** Propietario de las recompensas: identificador del usuario o del invitado. */
+  get ownerId() { return auth.currentUser()?.id || (auth.currentGuest() ? GUEST_ID : null); },
+  get brand() { return getBrand(); },
   navigate(path) {
     if (location.hash === `#${path}`) window.dispatchEvent(new HashChangeEvent('hashchange'));
     else location.hash = path;
   },
-  /** Aplica idioma, accesibilidad e identidad del operador indicado (o el seleccionado). */
-  applyEnvironment(operatorId) {
-    const s = getSettings();
-    setLang(s.lang);
-    applySettings(s);
-    applyBrand(catalog.getOperator(operatorId || this.operatorId));
-  },
-  setOperator(id) { saveSettings({ operatorId: id }); this.applyEnvironment(); },
+  applyEnvironment() { applySettings(getSettings()); applyBrand(getBrand()); },
   rerender: () => {}
 };
+
+export function query() {
+  return Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] || ''));
+}

@@ -1,61 +1,74 @@
-// Consultas y reglas de las experiencias turísticas.
+// Catálogo de experiencias: consultas, filtros combinables y reglas de publicación (RF-02, RN-03, RN-04).
 import * as db from '../core/storage.js';
-import { KEYS } from '../config.js';
-import { buildRoute, locatePoints } from './geo.js';
+import { KEYS, CATEGORIES, TYPES, DURATION_LIMIT_MIN, ARRIVAL_RADIUS_M } from '../config.js';
+import { buildRoute, locatePoints, project } from './geo.js';
 
 export const experiences = () => db.list(KEYS.experiences);
 export const getExperience = (id) => db.get(KEYS.experiences, id);
-export const pointsOf = (expId) => db.list(KEYS.points, (p) => p.experienceId === expId).sort((a, b) => a.order - b.order);
-export const narrationsOf = (expId) => db.list(KEYS.narrations, (n) => n.experienceId === expId);
-export const challengesOf = (expId) => db.list(KEYS.challenges, (c) => c.experienceId === expId);
-export const operators = () => db.list(KEYS.operators);
-export const getOperator = (id) => db.get(KEYS.operators, id);
 
-/** RN-15 / RN-66: solo experiencias publicadas del operador seleccionado. */
-export function publicExperiences(operatorId) {
-  return experiences().filter((e) => e.status === 'published' && e.operatorId === operatorId);
+/** RN-03: el catálogo público solo muestra experiencias publicadas. */
+export const publishedExperiences = () => experiences().filter((e) => e.status === 'published');
+export function getPublished(id) {
+  const exp = getExperience(id);
+  return exp && exp.status === 'published' ? exp : null;
 }
 
-export function isPlayable(exp) {
-  return exp.mode === 'full' && exp.status === 'published' && (exp.route?.length ?? 0) >= 2 && pointsOf(exp.id).length >= 2;
-}
-
-/** Distancia mostrada: calculada desde el trazado en experiencias completas; referencial en vistas previas. */
-export function distanceKm(exp) {
-  if (exp.mode === 'full' && exp.route?.length >= 2) return buildRoute(exp.route).total / 1000;
-  return Number(exp.referenceDistanceKm) || 0;
-}
-
+/** Trazado preparado y puntos ubicados sobre él, en el orden definido. */
 export function routeModel(exp) {
   const route = buildRoute(exp.route || []);
-  const points = locatePoints(route, pointsOf(exp.id));
-  return { route, points };
+  return { route, points: locatePoints(route, exp.points || []) };
 }
 
-/** RN-18, RN-19, RN-20: validaciones previas a la publicación. Devuelve claves de mensajes. */
+export const distanceKm = (exp) => buildRoute(exp.route || []).total / 1000;
+export const challengeFor = (exp, pointId) => (exp.challenges || []).find((c) => c.pointId === pointId) || null;
+
+/* ---------- Búsqueda y filtros ---------- */
+export const EMPTY_FILTERS = Object.freeze({ q: '', category: 'all', type: 'all', duration: 'all' });
+
+const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** Filtros combinables: nombre, categoría, tipo y duración (hasta 60 min o más de 60 min). */
+export function filterExperiences(list, f = EMPTY_FILTERS) {
+  const words = fold(f.q).split(/\s+/).filter(Boolean);
+  return list.filter((e) => {
+    if (words.length && !words.every((w) => fold(e.name).includes(w))) return false;
+    if (f.category !== 'all' && e.category !== f.category) return false;
+    if (f.type !== 'all' && e.type !== f.type) return false;
+    if (f.duration === 'short' && !(e.durationMin <= DURATION_LIMIT_MIN)) return false;
+    if (f.duration === 'long' && !(e.durationMin > DURATION_LIMIT_MIN)) return false;
+    return true;
+  });
+}
+export const isFiltering = (f) => !!f.q.trim() || f.category !== 'all' || f.type !== 'all' || f.duration !== 'all';
+
+/* ---------- Publicación ---------- */
+export const PUBLICATION_CHECKS = Object.freeze([
+  ['name', 'Nombre de la experiencia'],
+  ['description', 'Descripción'],
+  ['category', 'Categoría'],
+  ['type', 'Tipo de experiencia'],
+  ['duration', 'Duración estimada'],
+  ['distance', 'Distancia calculada desde el trazado'],
+  ['route', 'Trazado con al menos dos vértices'],
+  ['points', 'Al menos un punto de interés'],
+  ['pointData', 'Puntos con nombre, coordenadas y descripción'],
+  ['pointsOnRoute', `Puntos ubicados a menos de ${ARRIVAL_RADIUS_M} m del trazado`]
+]);
+
+/** Devuelve los requisitos pendientes para publicar (claves de PUBLICATION_CHECKS). */
 export function publicationIssues(exp) {
   const issues = [];
-  const pts = pointsOf(exp.id);
-  if (!exp.name?.es?.trim()) issues.push('admin.issue.name');
-  if (!exp.description?.es?.trim()) issues.push('admin.issue.description');
-  if (!exp.categories?.length) issues.push('admin.issue.category');
-  if (!exp.difficulty) issues.push('admin.issue.difficulty');
-  if (!(Number(exp.durationMin) > 0)) issues.push('admin.issue.duration');
-  if (!(distanceKm(exp) > 0)) issues.push('admin.issue.distance');
-  if ((exp.route?.length ?? 0) < 2) issues.push('admin.issue.route');
-  if (pts.length < 2) issues.push('admin.issue.points');
-  if (pts.some((p) => !p.description?.es?.trim() || !Number.isFinite(p.lat) || !Number.isFinite(p.lng))) issues.push('admin.issue.pointData');
+  const pts = exp.points || [];
+  const route = buildRoute(exp.route || []);
+  if (!String(exp.name || '').trim()) issues.push('name');
+  if (!String(exp.description || '').trim()) issues.push('description');
+  if (!CATEGORIES[exp.category]) issues.push('category');
+  if (!TYPES[exp.type]) issues.push('type');
+  if (!(Number(exp.durationMin) > 0)) issues.push('duration');
+  if (!(route.total > 0)) issues.push('distance');
+  if (route.coords.length < 2) issues.push('route');
+  if (!pts.length) issues.push('points');
+  if (pts.some((p) => !String(p.name || '').trim() || !String(p.description || '').trim() || !Number.isFinite(p.lat) || !Number.isFinite(p.lng))) issues.push('pointData');
+  if (route.coords.length >= 2 && pts.some((p) => project(route, [p.lat, p.lng]).dist > ARRIVAL_RADIUS_M)) issues.push('pointsOnRoute');
   return issues;
-}
-
-/** Puntos máximos disponibles en una experiencia (para mostrar "hasta N puntos"). */
-export function rewardCatalog(expId) {
-  return { points: pointsOf(expId), challenges: challengesOf(expId) };
-}
-
-export function languagesOf(exp) {
-  const nars = narrationsOf(exp.id);
-  const langs = ['es'];
-  ['en', 'pt'].forEach((l) => { if (exp.name?.[l] && nars.length && nars.every((n) => n.text?.[l])) langs.push(l); });
-  return langs;
 }

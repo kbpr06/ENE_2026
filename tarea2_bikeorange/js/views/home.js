@@ -1,67 +1,56 @@
-// BO-01. Inicio: presentación comercial del operador seleccionado (sin formulario de acceso inicial).
+// BO-01. Inicio: presentación, categorías, acceso al catálogo, acceso en modal, invitado y enlace administrativo.
 import { app } from '../app.js';
-import { t, loc } from '../core/i18n.js';
-import { esc, icon } from '../core/dom.js';
+import { esc, icon, on } from '../core/dom.js';
 import { illustration } from '../components/graphics.js';
 import { avatarSVG } from '../components/avatar.js';
-import { expCard } from '../components/cards.js';
-import { publicExperiences } from '../services/catalog.js';
-import { popularity } from '../services/stats.js';
-import { isFavorite } from '../services/library.js';
-import { getPreferences } from '../services/preferences.js';
-import { bindFavorites } from './common.js';
-import { LEVELS } from '../config.js';
-
-const CATS = [['historia', 'landmark'], ['naturaleza', 'trees'], ['gastronomia', 'utensils'], ['cultura', 'palette']];
+import { CATEGORY_ICONS } from '../components/cards.js';
+import { openAccess } from '../components/access.js';
+import { publishedExperiences } from '../services/catalog.js';
+import { CATEGORIES, LEVELS, REWARDS, SLOGAN } from '../config.js';
 
 export default function home(root) {
-  const op = app.operator;
-  const exps = publicExperiences(op.id);
-  const featured = [...exps].sort((a, b) => popularity(b) - popularity(a)).slice(0, 3);
-  const pref = getPreferences(app.owner);
+  const brand = app.brand;
+  const explorer = app.explorer;
+  const count = (c) => publishedExperiences().filter((e) => e.category === c).length;
 
   root.innerHTML = `
   <section class="hero">
     <div class="hero-inner">
       <div class="hero-copy">
-        <p class="eyebrow">${esc(t('home.eyebrow'))}</p>
-        <h1 class="hero-title">${esc(t('home.title'))}</h1>
-        <p class="hero-text">${esc(t('home.text'))}</p>
+        <p class="eyebrow">${esc(SLOGAN)}</p>
+        <h1 class="hero-title">Tu próxima aventura comienza sobre dos ruedas.</h1>
+        <p class="hero-text">Recorridos autoguiados en bicicleta por Santiago, con mapas, información de cada lugar y recompensas que hacen evolucionar tu avatar.</p>
         <div class="hero-actions">
-          <a class="btn btn--primary btn--lg" href="#/explorar">${icon('compass')}<span>${esc(t('home.ctaExplore'))}</span></a>
-          <a class="btn btn--outline btn--lg" href="#/encuesta">${icon('sliders-horizontal')}<span>${esc(t(pref?.completed ? 'home.ctaUpdate' : 'home.ctaPersonalize'))}</span></a>
+          <a class="btn btn--primary btn--lg" href="#/explorar">${icon('compass')}<span>Explorar experiencias</span></a>
+          ${explorer ? '' : `<button type="button" class="btn btn--outline btn--lg" data-access="register">${icon('user-plus')}<span>Crear cuenta</span></button>`}
         </div>
-        <p class="hero-note">${icon('user-check')}<span>${esc(t('home.noAccount'))}</span></p>
+        <p class="hero-note">${icon('user-check')}<span>${explorer
+          ? esc(explorer.isGuest ? 'Estás explorando como invitado.' : `Sesión iniciada como ${explorer.name}.`)
+          : 'No necesitas una cuenta para explorar.'}</span>
+          ${explorer ? '' : `<button type="button" class="btn btn--link btn--sm" data-access="login">Iniciar sesión</button><button type="button" class="btn btn--link btn--sm" data-access="guest">Continuar como invitado</button>`}</p>
       </div>
-      <div class="hero-art">${illustration(op.hero || 'city', { brand: op.primaryColor, label: t('home.heroAlt') })}</div>
+      <div class="hero-art">${illustration('city', { brand: brand.color, label: 'Ilustración de Santiago con la cordillera de fondo' })}</div>
     </div>
   </section>
 
   <section class="section" aria-labelledby="cats-title">
     <div class="container">
-      <h2 id="cats-title" class="section-title">${esc(t('home.catsTitle'))}</h2>
+      <h2 id="cats-title" class="section-title">Elige cómo descubrir la ciudad</h2>
       <ul class="cat-grid" role="list">
-        ${CATS.map(([c, ic]) => `<li><a class="cat-tile" href="#/explorar?cat=${c}">${illustration(c === 'cultura' ? 'arte' : c, { brand: op.primaryColor })}<span class="cat-tile-label">${icon(ic)}${esc(t(`cat.${c}`))}</span></a></li>`).join('')}
+        ${Object.entries(CATEGORIES).map(([c, label]) => `<li><a class="cat-tile" href="#/explorar?categoria=${c}">${illustration(c === 'naturaleza' ? 'parques' : c, { brand: brand.color })}<span class="cat-tile-label">${icon(CATEGORY_ICONS[c])}${esc(label)} <small>(${count(c)})</small></span></a></li>`).join('')}
       </ul>
     </div>
   </section>
 
-  <section class="section section--tint" aria-labelledby="feat-title">
+  <section class="section section--tint" aria-labelledby="how-title">
     <div class="container">
-      <div class="section-head">
-        <h2 id="feat-title" class="section-title">${esc(t('home.featured'))}</h2>
-        <a class="link-more" href="#/explorar">${esc(t('home.seeAll'))}${icon('arrow-right')}</a>
-      </div>
-      <div class="card-grid">${featured.map((e) => expCard(e, { favorite: isFavorite(app.owner, e.id), brand: op.primaryColor })).join('')}</div>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="how-title">
-    <div class="container">
-      <h2 id="how-title" class="section-title">${esc(t('home.howTitle'))}</h2>
+      <h2 id="how-title" class="section-title">Cómo funciona</h2>
       <ol class="steps">
-        ${[['sliders-horizontal', 'home.how1'], ['map', 'home.how2'], ['headphones', 'home.how3'], ['trophy', 'home.how4']].map(([ic, k], i) => `
-          <li class="step"><span class="step-n" aria-hidden="true">${i + 1}</span>${icon(ic, 'step-ic')}<h3>${esc(t(`${k}.title`))}</h3><p>${esc(t(`${k}.text`))}</p></li>`).join('')}
+        ${[['compass', 'Elige una experiencia', 'Busca y filtra por categoría, tipo o duración.'],
+           ['map', 'Revisa el recorrido', 'Consulta el mapa, la distancia y los puntos en orden.'],
+           ['bike', 'Pedalea (simulado)', 'Avanza con el marcador o los controles y visita cada punto.'],
+           ['trophy', 'Suma recompensas', `Visitas +${REWARDS.visit}, desafíos +${REWARDS.challenge} y recorrido completado +${REWARDS.complete}.`]]
+          .map(([ic, title, text], i) => `<li class="step"><span class="step-n" aria-hidden="true">${i + 1}</span>${icon(ic, 'step-ic')}<h3>${title}</h3><p>${esc(text)}</p></li>`).join('')}
       </ol>
     </div>
   </section>
@@ -69,17 +58,24 @@ export default function home(root) {
   <section class="section section--dark" aria-labelledby="game-title">
     <div class="container game-teaser">
       <div>
-        <p class="eyebrow eyebrow--light">${esc(t('home.gameEyebrow'))}</p>
-        <h2 id="game-title" class="section-title">${esc(t('home.gameTitle'))}</h2>
-        <p>${esc(t('home.gameText'))}</p>
-        <a class="btn btn--primary" href="#/evolucion">${icon('trophy')}<span>${esc(t('home.gameCta'))}</span></a>
+        <p class="eyebrow eyebrow--light">Ocho niveles · cuatro logros</p>
+        <h2 id="game-title" class="section-title">Tu avatar evoluciona contigo</h2>
+        <p>Cada punto visitado y cada desafío resuelto te acercan al siguiente nivel, desde «${esc(LEVELS[0].name)}» hasta «${esc(LEVELS[7].name)}».</p>
+        <a class="btn btn--primary" href="#/perfil">${icon('trophy')}<span>Ver mi perfil</span></a>
       </div>
-      <ul class="avatar-strip" role="list" aria-label="${esc(t('evo.path'))}">
-        ${[1, 3, 5, 8].map((l) => `<li>${avatarSVG(l, { title: t(LEVELS[l - 1].key) })}<span>${esc(t(LEVELS[l - 1].key))}</span></li>`).join('')}
+      <ul class="avatar-strip" role="list" aria-label="Algunos niveles del avatar">
+        ${[1, 3, 5, 8].map((l) => `<li>${avatarSVG(l, { title: LEVELS[l - 1].name })}<span>${esc(LEVELS[l - 1].name)}</span></li>`).join('')}
       </ul>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="ops-title">
+    <div class="container admin-callout">
+      <div><h2 id="ops-title" class="section-title">¿Administras la plataforma?</h2><p class="muted">Gestiona experiencias y la identidad comercial desde el acceso administrativo.</p></div>
+      <a class="btn btn--outline" href="#/admin">${icon('briefcase')}<span>Acceso administrativo</span></a>
     </div>
   </section>`;
 
-  const off = bindFavorites(root);
+  const off = on(root, 'click', '[data-access]', (ev, b) => openAccess({ tab: b.dataset.access }));
   return () => off();
 }
