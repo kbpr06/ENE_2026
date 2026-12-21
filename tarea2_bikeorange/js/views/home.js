@@ -1,16 +1,24 @@
-// BO-01. Inicio: presentación, categorías, acceso al catálogo, acceso en modal, invitado y enlace administrativo.
+// BO-01. Inicio: presentación, perfil opcional (turista o ciudadano), categorías, acceso al catálogo, acceso en modal, invitado y enlace administrativo.
 import { app } from '../app.js';
 import { esc, icon, on } from '../core/dom.js';
 import { illustration } from '../components/graphics.js';
 import { avatarSVG } from '../components/avatar.js';
 import { CATEGORY_ICONS } from '../components/cards.js';
 import { openAccess } from '../components/access.js';
+import * as auth from '../services/auth.js';
 import { publishedExperiences } from '../services/catalog.js';
 import { CATEGORIES, LEVELS, REWARDS, SLOGAN } from '../config.js';
+
+/** Accesos por perfil: cada uno abre el catálogo con un filtro inicial de tipo, que se puede cambiar. */
+const PROFILES = [
+  { type: 'tourist', filter: 'emblematicos', icon: 'map-pin', title: 'Soy turista', text: 'Conoce los lugares más emblemáticos de Santiago' },
+  { type: 'local', filter: 'rincones', icon: 'compass', title: 'Soy ciudadano', text: 'Descubre nuevos rincones de tu ciudad' }
+];
 
 export default function home(root) {
   const brand = app.brand;
   const explorer = app.explorer;
+  const currentType = explorer ? explorer.explorerType : auth.currentGuestType();
   const count = (c) => publishedExperiences().filter((e) => e.category === c).length;
 
   root.innerHTML = `
@@ -20,14 +28,19 @@ export default function home(root) {
         <p class="eyebrow">${esc(SLOGAN)}</p>
         <h1 class="hero-title">Tu próxima aventura comienza sobre dos ruedas.</h1>
         <p class="hero-text">Recorridos autoguiados en bicicleta por Santiago, con mapas, información de cada lugar y recompensas que hacen evolucionar tu avatar.</p>
-        <div class="hero-actions">
-          <a class="btn btn--primary btn--lg" href="#/explorar">${icon('compass')}<span>Explorar experiencias</span></a>
-          ${explorer ? '' : `<button type="button" class="btn btn--outline btn--lg" data-access="register">${icon('user-plus')}<span>Crear cuenta</span></button>`}
+        <div class="start" role="group" aria-labelledby="start-title">
+          <h2 id="start-title" class="start-title">¿Cómo quieres explorar Santiago?</h2>
+          <div class="start-grid">
+            ${PROFILES.map((p) => `<a class="start-card ${currentType === p.type ? 'is-selected' : ''}" href="#/explorar?tipo=${p.filter}" data-profile="${p.type}">
+              <span class="start-icon">${icon(p.icon)}</span>
+              <span class="start-copy"><strong>${p.title}${currentType === p.type ? '<span class="sr-only"> (perfil actual)</span>' : ''}</strong><span>${p.text}</span></span></a>`).join('')}
+          </div>
+          <a class="btn btn--ghost start-all" href="#/explorar?tipo=todos"><span>Explorar todas las experiencias</span>${icon('arrow-right')}</a>
         </div>
         <p class="hero-note">${icon('user-check')}<span>${explorer
           ? esc(explorer.isGuest ? 'Estás explorando como invitado.' : `Sesión iniciada como ${explorer.name}.`)
           : 'No necesitas una cuenta para explorar.'}</span>
-          ${explorer ? '' : `<button type="button" class="btn btn--link btn--sm" data-access="login">Iniciar sesión</button><button type="button" class="btn btn--link btn--sm" data-access="guest">Continuar como invitado</button>`}</p>
+          ${explorer ? '' : `<button type="button" class="btn btn--link btn--sm" data-access="login">Iniciar sesión</button><button type="button" class="btn btn--link btn--sm" data-access="register">Crear cuenta</button><button type="button" class="btn btn--link btn--sm" data-access="guest">Continuar como invitado</button>`}</p>
       </div>
       <div class="hero-art">${illustration('city', { brand: brand.color, label: 'Ilustración de Santiago con la cordillera de fondo' })}</div>
     </div>
@@ -76,6 +89,10 @@ export default function home(root) {
     </div>
   </section>`;
 
-  const off = on(root, 'click', '[data-access]', (ev, b) => openAccess({ tab: b.dataset.access }));
-  return () => off();
+  const offs = [
+    on(root, 'click', '[data-access]', (ev, b) => openAccess({ tab: b.dataset.access })),
+    // El perfil temporal es solo del invitado: nunca modifica el de una cuenta registrada.
+    on(root, 'click', '[data-profile]', (ev, a) => { if (!app.user) auth.setGuestType(a.dataset.profile); })
+  ];
+  return () => offs.forEach((f) => f());
 }

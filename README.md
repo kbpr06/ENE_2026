@@ -31,12 +31,12 @@ Despliegue: la carpeta raíz puede publicarse tal cual en un hosting estático c
 
 ## Pruebas automatizadas
 
-Las 24 pruebas cubren la lógica de negocio con Node.js 18 o superior, siguiendo los casos PF‑01 a PF‑08 del informe técnico:
+Las 25 pruebas cubren la lógica de negocio con Node.js 18 o superior, siguiendo los casos PF‑01 a PF‑08 del informe técnico:
 
 - Catálogo de tres experiencias completas y filtros combinables.
 - Visitas por proximidad, pausa, distancia sin duplicar y un solo recorrido activo.
 - Recompensas sin duplicados dentro de una ejecución, bono de finalización, ocho niveles y cuatro logros.
-- Persistencia de registrados y resultados temporales del invitado.
+- Persistencia de registrados, resultados temporales y perfil opcional del invitado.
 - Registro, inicio de sesión y separación del perfil administrativo.
 - Gestión y requisitos de publicación de experiencias.
 - Identidad comercial con validación de contraste y preferencias de accesibilidad.
@@ -89,7 +89,8 @@ Pantallas del informe técnico:
 - **Experiencias:** Santiago histórico, Santiago entre parques y Los secretos de Yungay, con 11 lugares y 6 desafíos de selección simple.
 - **Recompensas:** 10 pts por punto visitado, 20 pts por desafío correcto y 50 pts por completar el recorrido. No se duplican dentro de una ejecución y pueden obtenerse nuevamente en recorridos posteriores.
 - **Avatar y logros:** ocho niveles (0 a 1.900 pts) y cuatro logros: Primer pedaleo, Explorador, Curioso y Leyenda urbana.
-- **Acceso:** registro, inicio de sesión o modo invitado (turista o ciudadano local). Los resultados del invitado se mantienen solo durante la sesión.
+- **Perfil:** el inicio ofrece «Soy turista» (filtro Emblemáticos), «Soy ciudadano» (filtro Rincones por descubrir) y «Explorar todas las experiencias» (sin filtros). La elección es opcional, no restringe el catálogo y sirve como valor inicial del registro.
+- **Acceso:** registro, inicio de sesión o modo invitado, que no exige elegir perfil y se activa al iniciar un recorrido sin cuenta. Los resultados del invitado se mantienen solo durante la sesión.
 
 ## Bike Orange: decisiones técnicas
 

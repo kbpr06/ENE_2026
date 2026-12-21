@@ -74,7 +74,8 @@ export async function endExplorerSession() {
   });
   if (!ok) return false;
   if (run) rideSvc.discard();
-  auth.logout(); auth.endGuest(); resetGuestRewards();
+  if (app.user) auth.logout(); // La sesión administrativa es independiente del modo invitado.
+  auth.endGuest(); resetGuestRewards();
   toast('Sesión finalizada.', { type: 'info' });
   app.navigate('/');
   return true;

@@ -11,7 +11,11 @@ const state = { ...EMPTY_FILTERS };
 
 export default function explore(root) {
   const qp = query();
-  if (qp.categoria && CATEGORIES[qp.categoria]) Object.assign(state, EMPTY_FILTERS, { category: qp.categoria });
+  if (CATEGORIES[qp.categoria]) Object.assign(state, EMPTY_FILTERS, { category: qp.categoria });
+  else if (TYPES[qp.tipo]) Object.assign(state, EMPTY_FILTERS, { type: qp.tipo });
+  else if (qp.tipo === 'todos') Object.assign(state, EMPTY_FILTERS);
+  // El filtro del enlace es solo inicial: se quita de la dirección para no reponerlo sobre los cambios del usuario.
+  if (qp.categoria || qp.tipo) window.history.replaceState(null, '', '#/explorar');
 
   const select = (name, label, options) => `<label class="field"><span class="field-label">${label}</span>
     <select name="${name}">${options.map(([v, l]) => `<option value="${v}" ${state[name] === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;

@@ -48,7 +48,7 @@ export default function profile(root) {
           <div class="profile-avatar">${avatarSVG(lvl.level, { title: `Avatar nivel ${lvl.level}: ${lvl.name}` })}</div>
           <h2 id="pi-title" class="profile-name">${esc(explorer.isGuest ? 'Invitado' : explorer.name)}</h2>
           ${app.user ? `<p class="muted">${esc(app.user.email)}</p>` : ''}
-          <fieldset class="fieldset"><legend>Tipo de explorador</legend>
+          <fieldset class="fieldset"><legend>Tipo de explorador${explorer.isGuest ? ' (opcional)' : ''}</legend>
             <div class="segmented">${Object.entries(EXPLORER_TYPES).map(([v, l]) => `<label class="seg-option"><input type="radio" name="explorerType" value="${v}" ${explorer.explorerType === v ? 'checked' : ''}><span>${icon(v === 'tourist' ? 'luggage' : 'house')}${esc(l)}</span></label>`).join('')}</div>
           </fieldset>
           <button type="button" class="btn btn--outline btn--sm" data-action="logout">${icon('log-out')}<span>${explorer.isGuest ? 'Salir del modo invitado' : 'Cerrar sesión'}</span></button>
@@ -108,7 +108,7 @@ export default function profile(root) {
     on(root, 'click', '[data-action="logout"]', () => endExplorerSession()),
     on(root, 'change', 'input[name="explorerType"]', (ev) => {
       const type = ev.target.value;
-      if (app.user) auth.updateExplorerType(app.user.id, type); else auth.startGuest(type);
+      if (app.user) auth.updateExplorerType(app.user.id, type); else auth.setGuestType(type);
       toast(`Tipo de explorador actualizado: ${EXPLORER_TYPES[type]}.`, { type: 'success' });
     })
   ];

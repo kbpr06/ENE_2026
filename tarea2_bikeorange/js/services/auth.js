@@ -36,14 +36,18 @@ export const currentUser = () => sessionUser('explorer');
 export const currentAdmin = () => sessionUser('admin');
 
 /* ---------- Invitado: solo en memoria, sin historial permanente (RN-01) ---------- */
-let guest = null;
-export function startGuest(explorerType) {
-  if (!EXPLORER_TYPES[explorerType]) throw new Error('Selecciona si eres turista o ciudadano local.');
-  guest = { id: 'guest', name: 'Invitado', explorerType };
-  return guest;
+let guestActive = false;
+let guestType = null;
+/** RN-02: perfil elegido por el invitado (turista o ciudadano local). Es opcional y no restringe el uso. */
+export function setGuestType(explorerType) {
+  if (!EXPLORER_TYPES[explorerType]) throw new Error('El perfil debe ser turista o ciudadano local.');
+  guestType = explorerType;
 }
-export function currentGuest() { return guest; }
-export function endGuest() { guest = null; }
+export function currentGuestType() { return guestType; }
+/** Inicia el modo invitado; conserva el perfil elegido antes, si existe. */
+export function startGuest() { guestActive = true; return currentGuest(); }
+export function currentGuest() { return guestActive ? { id: 'guest', name: 'Invitado', explorerType: guestType } : null; }
+export function endGuest() { guestActive = false; guestType = null; }
 
 /* ---------- Registro e inicio de sesión de exploradores ---------- */
 export function registerErrors(data) {

@@ -243,7 +243,7 @@ test('PF-05 / RN-10: los registrados conservan historial y recompensas; los invi
   assert.equal(history.historyFor(user.id).length, 2);
   auth.logout();
 
-  auth.startGuest('tourist');
+  auth.startGuest();
   const guestRun = rideAll(catalog.getExperience('exp_historico')).result;
   gam.applyRun(gam.GUEST_ID, guestRun);
   assert.equal(gam.rewardsOf(gam.GUEST_ID).points, guestRun.points);
@@ -275,7 +275,21 @@ test('PF-01: registro con validaciones, correo único y tipo de explorador', asy
   assert.equal(JSON.stringify(u).includes('clave-segura'), false, 'la contraseña no se guarda en texto plano');
   auth.logout();
   assert.equal(auth.currentUser(), null);
-  assert.throws(() => auth.startGuest('otro'), /turista o ciudadano/);
+});
+
+test('RN-02: el perfil del invitado es opcional, temporal y no sobrescribe el de una cuenta', async () => {
+  assert.equal(auth.startGuest().explorerType, null, 'el invitado puede recorrer sin elegir perfil');
+  assert.throws(() => auth.setGuestType('otro'), /turista o ciudadano/);
+  auth.endGuest();
+  auth.setGuestType('local');
+  assert.equal(auth.currentGuest(), null, 'elegir un perfil no inicia el modo invitado');
+  assert.equal(auth.startGuest().explorerType, 'local', 'el perfil elegido se conserva');
+  const stored = db.findOne(KEYS.users, (u) => u.email === DEMO_ACCOUNTS.explorer.email).explorerType;
+  auth.setGuestType(stored === 'local' ? 'tourist' : 'local');
+  await auth.login(DEMO_ACCOUNTS.explorer.email, DEMO_ACCOUNTS.explorer.password);
+  assert.equal(auth.currentUser().explorerType, stored);
+  auth.logout(); auth.endGuest();
+  assert.equal(auth.currentGuestType(), null);
 });
 
 test('PF-01 / RN-11: la administración está restringida al perfil administrativo', async () => {

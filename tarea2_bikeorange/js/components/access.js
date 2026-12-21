@@ -40,7 +40,7 @@ function panels(tab) {
       <div class="field"><label class="field-label" for="r-name">Nombre</label><input id="r-name" name="name" autocomplete="name" maxlength="60" required></div>
       <div class="field"><label class="field-label" for="r-email">Correo</label><input id="r-email" name="email" type="email" autocomplete="email" inputmode="email" required></div>
       <div class="field"><label class="field-label" for="r-pass">Contraseña de prueba</label><input id="r-pass" name="password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="r-pass-hint"><p class="field-hint" id="r-pass-hint">Mínimo 8 caracteres. No uses una contraseña real.</p></div>
-      ${typeChoice('explorerType')}
+      ${typeChoice('explorerType', auth.currentGuestType() || '')}
       <p class="notice notice--warn">${icon('shield-alert')}<span>Registro demostrativo: los datos se guardan solo en este navegador.</span></p>
       <button type="submit" class="btn btn--primary btn--block">${icon('user-plus')}<span>Crear cuenta</span></button>
     </form>
@@ -48,7 +48,6 @@ function panels(tab) {
   <div role="tabpanel" id="acc-panel-guest" aria-labelledby="acc-tab-guest" ${tab === 'guest' ? '' : 'hidden'}>
     <form class="form" data-form="guest" novalidate>
       <p>Recorre sin crear una cuenta. Verás los resultados de esta sesión, pero no se guardará historial permanente.</p>
-      ${typeChoice('guestType', app.guest?.explorerType || '')}
       <button type="submit" class="btn btn--primary btn--block">${icon('footprints')}<span>Continuar como invitado</span></button>
     </form>
   </div>`;
@@ -115,9 +114,7 @@ export function openAccess({ tab = 'login', reason = '' } = {}) {
             showErrors(form, err.errors || { email: 'No fue posible crear la cuenta.' });
           }
         } else {
-          if (!data.guestType) { showErrors(form, { guestType: 'Selecciona si eres turista o ciudadano local.' }); return; }
-          auth.logout(); // Una sesión registrada o administrativa se cierra al continuar como invitado.
-          auth.startGuest(data.guestType);
+          auth.startGuest();
           toast('Modo invitado activo. Tus resultados se conservan solo durante esta sesión.', { type: 'info' });
           finish(true);
         }

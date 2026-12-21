@@ -5,7 +5,7 @@ import { formatNumber, formatMinutes } from '../core/format.js';
 import { illustration } from '../components/graphics.js';
 import { catLabel, typeLabel, emptyState, CATEGORY_ICONS } from '../components/cards.js';
 import { createMap, drawRoute, addPointMarkers, fitTo, offlineNotice, mapAvailable } from '../components/map.js';
-import { openAccess } from '../components/access.js';
+import * as auth from '../services/auth.js';
 import * as catalog from '../services/catalog.js';
 import * as rideSvc from '../services/ride.js';
 import { REWARDS } from '../config.js';
@@ -94,12 +94,16 @@ export default function detail(root, { params }) {
       if (go === 'go') app.navigate('/recorrido');
       return;
     }
-    if (!app.explorer && !(await openAccess({ tab: 'guest', reason: 'Para iniciar un recorrido, inicia sesión, crea una cuenta o continúa como invitado.' }))) return;
     try {
       rideSvc.start(exp);
     } catch (err) {
       toast(err.message, { type: 'error' });
       return;
+    }
+    // Sin cuenta, el recorrido comienza directamente en modo invitado.
+    if (!app.explorer) {
+      auth.startGuest();
+      toast('Recorres como invitado. Tus resultados se conservan solo durante esta sesión.', { type: 'info' });
     }
     app.navigate('/recorrido');
   }
