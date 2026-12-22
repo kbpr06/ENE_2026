@@ -1,21 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-labelledby="t">
-  <title id="t">Ilustración de un plato servido con cubiertos</title>
-  <rect width="400" height="300" fill="#F4E4E6"/>
-  <circle cx="318" cy="66" r="24" fill="#EAC6CB"/>
-  <rect x="0" y="238" width="400" height="62" fill="#5E2230"/>
-  <path d="M0 238 H400" stroke="#7B2D3A" stroke-width="6"/>
-  <g fill="none" stroke="#7B2D3A" stroke-width="4" stroke-linecap="round" opacity=".55">
-    <path d="M178 70 c-10 -14 10 -22 0 -36"/><path d="M200 64 c-10 -14 10 -22 0 -36"/><path d="M222 70 c-10 -14 10 -22 0 -36"/>
-  </g>
-  <ellipse cx="200" cy="214" rx="120" ry="22" fill="#E7D3D6"/>
-  <path d="M110 204 a90 90 0 0 1 180 0 Z" fill="#7B2D3A"/>
-  <path d="M132 190 a68 68 0 0 1 50 -58" fill="none" stroke="#F4E4E6" stroke-width="6" stroke-linecap="round" opacity=".5"/>
-  <rect x="96" y="202" width="208" height="12" rx="6" fill="#5E2230"/>
-  <circle cx="200" cy="108" r="9" fill="#5E2230"/>
-  <g fill="#5E2230">
-    <rect x="42" y="118" width="7" height="110" rx="3"/>
-    <path d="M34 118 h23 v26 a11.5 11.5 0 0 1 -23 0Z"/>
-    <path d="M352 118 c18 8 18 52 0 60 v50 h-7 V118Z"/>
-  </g>
-  <g fill="#F4E4E6"><rect x="39" y="118" width="3" height="22"/><rect x="44" y="118" width="3" height="22"/><rect x="49" y="118" width="3" height="22"/></g>
+  <title id="t">Olla de greda humeante junto a una tablet con la carta del restaurante</title>
+  <rect width="400" height="300" fill="#F3E6D3"/>
+  <circle cx="320" cy="66" r="27" fill="#E6C9A3"/>
+  <rect y="232" width="400" height="68" fill="#5E2D1C"/><path d="M0 232H400" stroke="#783C27" stroke-width="8"/>
+  <path d="M0 262H400" stroke="#C18B52" stroke-width="3" stroke-dasharray="14 10"/>
+  <g fill="none" stroke="#C18B52" stroke-width="6" stroke-linecap="round"><path d="M118 100c-13-17 13-26 0-46M150 92c-13-17 13-26 0-46M182 100c-13-17 13-26 0-46"/></g>
+  <path d="M60 142H240V164C240 206 208 230 172 230H128C92 230 60 206 60 164Z" fill="#8A4A2F"/>
+  <path d="M82 158C84 190 104 212 132 215" fill="none" stroke="#B87350" stroke-width="7" stroke-linecap="round"/>
+  <g fill="none" stroke="#6B3320" stroke-width="11"><path d="M60 156H48C36 156 36 180 50 180H63M240 156H252C264 156 264 180 250 180H237"/></g>
+  <rect x="48" y="128" width="204" height="18" rx="9" fill="#783C27"/>
+  <ellipse cx="150" cy="128" rx="84" ry="13" fill="#5E2D1C"/><ellipse cx="150" cy="127" rx="75" ry="9" fill="#E0A03F"/>
+  <g><circle cx="116" cy="126" r="5" fill="#DB6F2B"/><circle cx="182" cy="128" r="5" fill="#DB6F2B"/><path d="M140 126q8-8 16 0-8 7-16 0Z" fill="#507A4B"/></g>
+  <g transform="rotate(5 322 178)"><rect x="284" y="126" width="80" height="106" rx="9" fill="#29241F"/><rect x="291" y="134" width="66" height="90" rx="3" fill="#F7F3EA"/>
+    <rect x="291" y="134" width="66" height="14" fill="#783C27"/><g fill="#C18B52"><rect x="297" y="155" width="18" height="16" rx="3"/><rect x="297" y="177" width="18" height="16" rx="3"/></g>
+    <g stroke="#29241F" stroke-width="3" stroke-linecap="round" opacity=".7"><path d="M321 159H350M321 167H340M321 181H350M321 189H336"/></g><rect x="297" y="201" width="54" height="15" rx="5" fill="#507A4B"/></g>
 </svg>

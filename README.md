@@ -7,7 +7,7 @@ Portal de prototipos de la Evaluación Nacional de Especialidad. Ingeniería en 
 | Tarea 1 · Minimarket La Esquina | Sin prototipo en el repositorio | `tarea1_minimarket/` |
 | Tarea 2 · Bike Orange | Prototipo funcional según informe técnico | `tarea2_bikeorange/` |
 | Tarea 3 · Holding Triple A | Prototipo funcional según informe técnico | `tarea3_holdingtriplea/` |
-| Tarea 4 · Restaurante Siglo XXI | Pendiente de desarrollo | `tarea4_restaurantesigloxxi/` |
+| Tarea 4 · Restaurante Siglo XXI | Prototipo funcional según informe técnico | `tarea4_restaurantesigloxxi/` |
 
 ## Ejecución local
 
@@ -17,13 +17,15 @@ El proyecto es estático: HTML5, CSS3 y módulos ES, sin compilación ni depende
 python -m http.server 8080 --bind 127.0.0.1
 ```
 
-Luego abre `http://127.0.0.1:8080/` para el portal, `http://127.0.0.1:8080/tarea2_bikeorange/` para Bike Orange o `http://127.0.0.1:8080/tarea3_holdingtriplea/` para Holding Triple A.
+Luego abre `http://127.0.0.1:8080/` para el portal, `http://127.0.0.1:8080/tarea2_bikeorange/` para Bike Orange, `http://127.0.0.1:8080/tarea3_holdingtriplea/` para Holding Triple A o `http://127.0.0.1:8080/tarea4_restaurantesigloxxi/` para Restaurante Siglo XXI.
 
 Bibliotecas cargadas desde CDN con versión fija (requieren conexión):
 
 - Leaflet 1.9.4 con teselas de OpenStreetMap.
 - Lucide 0.469.0 (Bike Orange y Holding Triple A).
 - Google Fonts: Manrope, Inter e Instrument Serif.
+
+Restaurante Siglo XXI no carga recursos externos: usa Inter si está instalada en el equipo y Arial como alternativa.
 
 Si la cartografía no carga, el recorrido sigue funcionando con el listado de puntos y los controles de simulación.
 
@@ -51,6 +53,12 @@ Holding Triple A cuenta con 21 pruebas de lógica (casos PF‑01 a PF‑10 del i
 node --test "tarea3_holdingtriplea/tests/*.test.mjs"
 ```
 
+Restaurante Siglo XXI cuenta con 16 pruebas de lógica, según los escenarios de validación de su informe técnico:
+
+```powershell
+node --test "tarea4_restaurantesigloxxi/tests/*.test.mjs"
+```
+
 ## Credenciales demostrativas
 
 Son credenciales ficticias, válidas solo para evaluar el prototipo.
@@ -71,6 +79,16 @@ Holding Triple A (también visibles en el panel «Accesos de demostración» del
 | `american` | `American.Demo26` | Encargado · American Tur | Activo |
 | `astral` | `Astral.Demo26` | Encargado · Astral Trip | Activo |
 | `demo_inactivo` | `Inactivo.Demo26` | Encargado · Austral Corp | Inactivo |
+
+Restaurante Siglo XXI (también visibles en «Accesos de prueba»). Todas las cuentas usan la contraseña `demo123`; el cliente elige una mesa y no necesita cuenta.
+
+| Usuario | Perfil |
+| --- | --- |
+| `admin` | Administrador |
+| `garzon` | Garzón |
+| `cocina` | Cocina |
+| `bodega` | Bodega |
+| `finanzas` | Finanzas |
 
 ## Bike Orange: alcance
 
@@ -129,6 +147,32 @@ Pantallas del informe técnico:
 
 Los wireframes de baja fidelidad (`.drawio` y PNG) están en `tarea3_holdingtriplea/wireframes/` y, como el resto de la documentación de trabajo, no se versionan.
 
+## Restaurante Siglo XXI: alcance
+
+| Código | Pantalla | Ruta |
+| --- | --- | --- |
+| R‑01 | Acceso | `#/acceso` |
+| R‑02 | Panel administrativo | `#/panel` |
+| R‑03 | Recursos: mesas, carta, insumos y proveedores | `#/recursos` |
+| R‑04 | Compras y solicitud imprimible | `#/compras` |
+| R‑05 | Carta y pedidos del cliente | `#/mesa` |
+| R‑06 | Cocina | `#/cocina` |
+| R‑07 | Salón (garzón) | `#/garzon` |
+| R‑08 | Bodega | `#/bodega` |
+| R‑09 | Finanzas | `#/finanzas` |
+| R‑10 | Usuarios | `#/usuarios` |
+
+- **Datos iniciales:** 4 mesas, 8 platos con receta, 20 insumos con un lote cada uno, 4 proveedores ficticios y 5 cuentas. No hay pedidos, pagos ni compras al iniciar.
+- **Persistencia:** una clave de `localStorage`, `sigloXXI_v1`. Cada operación valida y guarda el estado completo, o no guarda nada. Ante datos dañados informa el error sin reiniciar.
+- **Sesión:** se guarda por pestaña (`sessionStorage`), por lo que se pueden demostrar varios perfiles en paralelo. Las vistas se actualizan al detectar cambios de otra pestaña.
+- **Cocina:** FIFO por estación, con una línea en preparación a la vez. Si a la más antigua le faltan insumos, conserva su lugar, se avisa a bodega y se habilita la siguiente que pueda prepararse.
+- **Inventario:** descuento por FEFO al iniciar la preparación. Los ajustes de lote requieren indicar al administrador que autoriza.
+- **Finanzas:** los ingresos se derivan de los pagos y cada compra genera un único egreso al pagarse. Las propinas se informan aparte.
+- **Acceso:** demostrativo, con contraseñas en hash SHA‑256 con sal y permisos validados en cada acción. No constituye seguridad real.
+- **Imágenes de la carta:** ilustraciones vectoriales propias.
+
+Los wireframes (`.drawio` y PNG) están en `tarea4_restaurantesigloxxi/wireframes/` y no se versionan.
+
 ## Estructura
 
 ```
@@ -137,7 +181,7 @@ assets/                       Estilos e ilustraciones del portal
 tarea1_minimarket/            Tarea 1
 tarea2_bikeorange/            Tarea 2: prototipo Bike Orange (css, js, data, assets, tests)
 tarea3_holdingtriplea/        Tarea 3: prototipo Holding Triple A (css, js, assets, tests)
-tarea4_restaurantesigloxxi/   Tarea 4 (reservado)
+tarea4_restaurantesigloxxi/   Tarea 4: prototipo Restaurante Siglo XXI (css, js, assets, tests)
 ```
 
 Los enunciados, informes, fichas técnicas y diagramas de trabajo no se versionan (ver `.gitignore`).

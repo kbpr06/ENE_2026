@@ -7,10 +7,10 @@
   --ene-focus: #1D4ED8;
   --ene-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
   --ene-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  /* Colores de cada proyecto (Holding y Restaurante son provisionales). */
+  /* Colores de cada proyecto. */
   --p-bike: #DE2E03;     --p-bike-soft: #FBE7DE;
   --p-holding: #24446B;  --p-holding-soft: #E4EAF2;
-  --p-food: #7B2D3A;     --p-food-soft: #F4E4E6;
+  --p-food: #783C27;     --p-food-soft: #F3E6D3;
   --ease: cubic-bezier(.2, .7, .2, 1);
 }
 

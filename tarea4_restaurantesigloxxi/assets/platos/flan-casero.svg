@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-labelledby="t">
+  <title id="t">Flan casero</title>
+  <rect width="320" height="200" fill="#EFDCC8"/><g stroke="#DDC09F" stroke-width="10" opacity=".45"><path d="M-10 150 90 250M-10 90 150 250M230-50 330 50M170-50 330 110"/></g><ellipse cx="160" cy="152" rx="106" ry="24" fill="#29241F" opacity=".15"/><ellipse cx="160" cy="146" rx="104" ry="24" fill="#FFFDF8"/><ellipse cx="160" cy="143" rx="82" ry="16" fill="#9C4F1C"/><path d="M116 66H204L220 136C220 150 100 150 100 136Z" fill="#F2C766"/><path d="M116 66H204L208 84C200 98 194 82 184 88 176 104 168 84 156 88 146 108 138 84 128 90 120 94 114 88 112 84Z" fill="#9C4F1C"/><ellipse cx="160" cy="66" rx="44" ry="11" fill="#B8642A"/><path d="M136 64Q150 58 166 61" stroke="#E0A066" stroke-width="4" fill="none" stroke-linecap="round"/>
+</svg>

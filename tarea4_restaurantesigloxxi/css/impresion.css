@@ -1,0 +1,11 @@
+/* Documento de solicitud de compra: único contenido que se imprime o guarda como PDF. */
+#impresion { display: none; }
+@media print {
+  @page { size: letter; margin: 18mm; }
+  body { background: #fff; }
+  body > * { display: none !important; }
+  body > #impresion { display: block !important; }
+  .documento { border: 0; padding: 0; }
+  .documento .tabla tr > * { border: 1px solid #998 !important; }
+  .documento svg { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

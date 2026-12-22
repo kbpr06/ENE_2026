@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Restaurante Siglo XXI</title>
+  <meta name="description" content="Prototipo de gestión gastronómica: mesas, cocina, bodega, compras, finanzas y usuarios.">
+  <meta name="theme-color" content="#783C27">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/componentes.css">
+  <link rel="stylesheet" href="css/vistas.css">
+  <link rel="stylesheet" href="css/impresion.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <a class="saltar" href="#principal" onclick="event.preventDefault();document.getElementById('principal')?.focus()">Saltar al contenido</a>
+  <div id="raiz"><p class="cargando" role="status">Cargando Restaurante Siglo XXI…</p></div>
+  <div id="notas" class="notas"></div>
+  <div id="estado-lector" class="solo-lector" role="status" aria-live="polite"></div>
+  <div id="impresion"></div>
+  <noscript><p class="cargando">Restaurante Siglo XXI requiere JavaScript habilitado.</p></noscript>
+</body>
+</html>
