@@ -4,7 +4,7 @@ Portal de prototipos de la Evaluación Nacional de Especialidad. Ingeniería en 
 
 | Caso | Estado | Ruta |
 | --- | --- | --- |
-| Tarea 1 · Minimarket La Esquina | Sin prototipo en el repositorio | `tarea1_minimarket/` |
+| Tarea 1 · Minimarket La Esquina | Modelo de datos en draw.io, PNG y SVG | `tarea1_minimarket/` |
 | Tarea 2 · Bike Orange | Prototipo funcional según informe técnico | `tarea2_bikeorange/` |
 | Tarea 3 · Holding Triple A | Prototipo funcional según informe técnico | `tarea3_holdingtriplea/` |
 | Tarea 4 · Restaurante Siglo XXI | Prototipo funcional según informe técnico | `tarea4_restaurantesigloxxi/` |
@@ -145,7 +145,7 @@ Pantallas del informe técnico:
 - **Acceso:** demostrativo, con contraseñas en hash SHA‑256 con sal en el navegador. No constituye seguridad real.
 - **Fecha de los datos:** la distribución del día actual corresponde a la fecha de la primera carga. En días posteriores, los trabajadores aparecen «sin registro» hasta que se registre su asistencia.
 
-Los wireframes de baja fidelidad (`.drawio` y PNG) están en `tarea3_holdingtriplea/wireframes/` y, como el resto de la documentación de trabajo, no se versionan.
+Los wireframes de baja fidelidad (`.drawio` y PNG) están en `tarea3_holdingtriplea/wireframes/`.
 
 ## Restaurante Siglo XXI: alcance
 
@@ -171,17 +171,15 @@ Los wireframes de baja fidelidad (`.drawio` y PNG) están en `tarea3_holdingtrip
 - **Acceso:** demostrativo, con contraseñas en hash SHA‑256 con sal y permisos validados en cada acción. No constituye seguridad real.
 - **Imágenes de la carta:** ilustraciones vectoriales propias.
 
-Los wireframes (`.drawio` y PNG) están en `tarea4_restaurantesigloxxi/wireframes/` y no se versionan.
+Los wireframes (`.drawio` y PNG) están en `tarea4_restaurantesigloxxi/wireframes/`.
 
 ## Estructura
 
 ```
 index.html                    Portal ENE 2026
 assets/                       Estilos e ilustraciones del portal
-tarea1_minimarket/            Tarea 1
-tarea2_bikeorange/            Tarea 2: prototipo Bike Orange (css, js, data, assets, tests)
-tarea3_holdingtriplea/        Tarea 3: prototipo Holding Triple A (css, js, assets, tests)
-tarea4_restaurantesigloxxi/   Tarea 4: prototipo Restaurante Siglo XXI (css, js, assets, tests)
+tarea1_minimarket/            Tarea 1: modelo de datos (minimarket.drawio, png, svg)
+tarea2_bikeorange/            Tarea 2: informe técnico y prototipo Bike Orange (css, js, data, assets, tests)
+tarea3_holdingtriplea/        Tarea 3: informe técnico, wireframes y prototipo Holding Triple A (css, js, assets, tests)
+tarea4_restaurantesigloxxi/   Tarea 4: informe técnico, wireframes y prototipo Restaurante Siglo XXI (css, js, assets, tests)
 ```
-
-Los enunciados, informes, fichas técnicas y diagramas de trabajo no se versionan (ver `.gitignore`).
