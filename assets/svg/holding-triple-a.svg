@@ -1,13 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-labelledby="t">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 36 400 224" role="img" aria-labelledby="t">
   <title id="t">Ilustración de edificios corporativos conectados</title>
   <rect width="400" height="300" fill="#E4EAF2"/>
-  <circle cx="86" cy="70" r="26" fill="#C9D5E5"/>
+  <circle cx="86" cy="78" r="26" fill="#C9D5E5"/>
   <g fill="none" stroke="#24446B" stroke-width="3" stroke-linecap="round">
-    <path d="M200 40 V62 M110 62 H290 M110 62 V84 M200 62 V84 M290 62 V84"/>
+    <path d="M200 58 V67 M110 67 H290 M110 67 V76 M200 67 V76 M290 67 V76"/>
   </g>
-  <g fill="#24446B"><rect x="180" y="24" width="40" height="18" rx="4"/></g>
-  <g fill="#fff" stroke="#24446B" stroke-width="3"><rect x="94" y="84" width="32" height="14" rx="3"/><rect x="184" y="84" width="32" height="14" rx="3"/><rect x="274" y="84" width="32" height="14" rx="3"/></g>
-  <rect x="0" y="252" width="400" height="48" fill="#1A2F4A"/>
+  <g fill="#24446B"><rect x="180" y="44" width="40" height="15" rx="4"/></g>
+  <g fill="#fff" stroke="#24446B" stroke-width="3"><rect x="94" y="76" width="32" height="13" rx="3"/><rect x="184" y="76" width="32" height="13" rx="3"/><rect x="274" y="76" width="32" height="13" rx="3"/></g>
+  <rect x="0" y="236" width="400" height="64" fill="#1A2F4A"/>
+  <path d="M0 249 H400" stroke="#9FB6D3" stroke-width="3" stroke-dasharray="18 14" opacity=".55"/>
+  <g transform="translate(0 -16)">
   <g fill="#24446B">
     <rect x="70" y="140" width="80" height="112"/>
     <rect x="160" y="112" width="84" height="140"/>
@@ -25,5 +27,5 @@
     <rect x="266" y="192" width="14" height="12"/><rect x="288" y="192" width="14" height="12"/><rect x="310" y="192" width="10" height="12"/>
   </g>
   <g fill="#E4EAF2"><rect x="98" y="226" width="24" height="26"/><rect x="190" y="222" width="24" height="30"/><rect x="280" y="226" width="22" height="26"/></g>
-  <g font-family="Georgia, serif" font-weight="700" font-size="13" fill="#fff" text-anchor="middle"><text x="110" y="95">A</text><text x="200" y="95">A</text><text x="290" y="95">A</text></g>
+  </g>
 </svg>

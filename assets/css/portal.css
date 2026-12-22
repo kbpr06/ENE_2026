@@ -42,7 +42,7 @@ img { display: block; max-width: 100%; height: auto; }
 .portal-header {
   display: flex; flex-wrap: wrap; gap: .5rem 1.5rem;
   justify-content: space-between; align-items: baseline;
-  padding: 1.5rem 0 1rem;
+  padding: 1.1rem 0 .8rem;
   border-bottom: 1px solid var(--ene-line);
 }
 .brand { margin: 0; font-family: var(--ene-serif); font-size: 1.6rem; letter-spacing: .01em; }
@@ -50,22 +50,29 @@ img { display: block; max-width: 100%; height: auto; }
 .brand-sep { margin: 0 .35rem; color: var(--ene-muted); }
 .course { margin: 0; font-size: .85rem; color: var(--ene-muted); letter-spacing: .02em; }
 
-.intro { padding: clamp(2rem, 6vw, 4.5rem) 0 clamp(1.5rem, 4vw, 2.75rem); max-width: 54rem; }
+main { margin-block: auto; }
+.intro {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: .9rem 2rem;
+  padding: clamp(1.5rem, 3vw, 2.1rem) 0 clamp(1.25rem, 2.4vw, 1.75rem);
+}
 .eyebrow {
-  margin: 0 0 .9rem; font-size: .78rem; font-weight: 600;
+  margin: 0 0 .6rem; font-size: .78rem; font-weight: 600;
   text-transform: uppercase; letter-spacing: .16em; color: var(--ene-muted);
 }
 .intro h1 {
   margin: 0; font-family: var(--ene-serif); font-weight: 400;
-  font-size: clamp(2.6rem, 7.5vw, 5.6rem); line-height: .98; letter-spacing: -.015em;
+  font-size: clamp(2.6rem, 7.4vw, 5.6rem); line-height: 1; letter-spacing: -.015em;
 }
 .intro h1 em { font-style: italic; }
-.lead { margin: 1.1rem 0 0; font-size: clamp(1rem, 2vw, 1.2rem); color: var(--ene-muted); }
+.lead { margin: 0; font-size: 1.05rem; color: var(--ene-muted); }
+@media (min-width: 720px) { .intro h1 { white-space: nowrap; } }
+/* La bajada ocupa el espacio a la derecha del título, en tres líneas. */
+@media (min-width: 1100px) { .lead { padding-bottom: .3rem; } .lead span { display: block; } }
 
 .projects {
   display: grid; gap: 1rem;
   grid-template-columns: 1fr;
-  padding-bottom: 3rem;
+  padding-bottom: 1rem;
 }
 .projects:focus { outline: none; }
 @media (min-width: 720px) { .projects { grid-template-columns: repeat(2, 1fr); } }
@@ -75,7 +82,6 @@ img { display: block; max-width: 100%; height: auto; }
   --accent: var(--ene-ink); --soft: #fff;
   position: relative;
   display: flex; flex-direction: column;
-  min-height: clamp(26rem, 62vh, 36rem);
   border-radius: 18px; overflow: hidden;
   background: var(--soft); color: var(--ene-ink);
   text-decoration: none;
@@ -86,40 +92,55 @@ img { display: block; max-width: 100%; height: auto; }
 .project--holding { --accent: var(--p-holding); --soft: var(--p-holding-soft); }
 .project--food { --accent: var(--p-food); --soft: var(--p-food-soft); }
 
-.project-art { flex: 1 1 auto; display: grid; place-items: center; overflow: hidden; }
+/* Las tres ilustraciones comparten proporción y línea de suelo. */
+.project-art { flex: none; aspect-ratio: 400 / 224; overflow: hidden; }
 .project-art img { width: 100%; height: 100%; object-fit: cover; transition: transform .7s var(--ease); }
-.project-body { padding: 1.4rem 1.5rem 1.6rem; background: var(--soft); border-top: 1px solid color-mix(in srgb, var(--accent) 16%, transparent); }
+.project-body { flex: 1; display: flex; flex-direction: column; align-items: flex-start; padding: 1.1rem 1.5rem 1.3rem; background: var(--soft); border-top: 1px solid color-mix(in srgb, var(--accent) 16%, transparent); }
 .project-task {
   margin: 0; font-size: .75rem; font-weight: 600; letter-spacing: .18em; text-transform: uppercase;
   color: var(--accent);
 }
 .project--bike .project-task { color: #B82502; } /* Variante con contraste AA sobre fondo claro. */
 .project-title { margin: .3rem 0 .35rem; font-family: var(--ene-serif); font-weight: 400; font-size: clamp(1.9rem, 3.2vw, 2.5rem); line-height: 1.05; }
-.project-desc { margin: 0 0 1.1rem; color: #3E3B36; }
+.project-desc { margin: 0 0 .9rem; color: #3E3B36; }
 .project-cta {
+  margin-top: auto;
   display: inline-flex; align-items: center; gap: .5rem;
   font-weight: 600; color: #fff; background: var(--accent);
   padding: .65rem 1.1rem; border-radius: 999px;
   transition: gap .3s var(--ease);
 }
-.project-status {
-  display: inline-flex; align-items: center; gap: .55rem;
-  font-size: .9rem; font-weight: 500; color: #3E3B36;
-  border: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
-  padding: .5rem .95rem; border-radius: 999px;
-}
-.project-status .dot { width: .55rem; height: .55rem; border-radius: 50%; background: var(--accent); opacity: .7; }
 
 a.project:hover, a.project:focus-visible { transform: translateY(-4px); box-shadow: 0 18px 40px -22px color-mix(in srgb, var(--accent) 70%, transparent); }
 a.project:hover .project-art img, a.project:focus-visible .project-art img { transform: scale(1.04); }
 a.project:hover .project-cta, a.project:focus-visible .project-cta { gap: .85rem; }
 a.project:focus-visible { outline-offset: 4px; }
-.project.is-pending .project-art img { filter: saturate(.55); opacity: .9; }
+
+/* Tablet: la tercera tarjeta ocupa la fila completa, en horizontal. */
+@media (min-width: 720px) and (max-width: 1039px) {
+  .project:last-child { grid-column: 1 / -1; flex-direction: row; }
+  .project:last-child .project-art { width: calc(50% - .5rem); }
+  .project:last-child .project-body { justify-content: center; border-top: 0; }
+  .project:last-child .project-cta { margin-top: 0; }
+}
+
+/* Pantallas anchas de poca altura: se compacta para mostrar todo sin desplazarse. */
+@media (min-width: 1040px) and (max-height: 725px) {
+  .portal-header, .portal-footer, main { width: min(1240px, 100% - 2.5rem, max(960px, 150vh)); }
+  .portal-header { padding: .7rem 0 .5rem; }
+  .intro { padding: 1rem 0; }
+  .eyebrow { margin-bottom: .3rem; }
+  .intro h1 { font-size: 4.2rem; }
+  .project-body { padding: .8rem 1.25rem 1rem; }
+  .project-title { font-size: 1.9rem; }
+  .project-desc { font-size: .9rem; margin-bottom: .7rem; }
+  .project-cta { padding: .5rem 1rem; }
+}
 
 .portal-footer {
   margin-top: auto;
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem;
-  padding: 1.25rem 0 1.75rem; border-top: 1px solid var(--ene-line);
+  padding: .7rem 0 .8rem; border-top: 1px solid var(--ene-line);
   font-size: .85rem; color: var(--ene-muted);
 }
 .portal-footer p { margin: 0; }
