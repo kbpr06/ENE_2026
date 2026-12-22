@@ -11,9 +11,10 @@ import { todayISO, addDays } from '../js/core/format.js';
 import { ensureSeed } from '../js/services/seed.js';
 import { login, logout, currentUser } from '../js/services/auth.js';
 import { listWorkers, createWorker, updateWorker, filterWorkers } from '../js/services/workers.js';
-import { registerEntry, registerExit, listAttendance, findRecord, STATUS } from '../js/services/attendance.js';
+import { registerEntry, registerExit, listAttendance, findRecord, workerHistory } from '../js/services/attendance.js';
 import { computeIndicators } from '../js/services/dashboard.js';
-import { generateReport, reportToCsvData } from '../js/services/reports.js';
+import { generateReport, reportToCsvData, reportWorkers } from '../js/services/reports.js';
+import { listCompanies } from '../js/services/companies.js';
 import { createUser, updateUser, listUsers, filterUsers } from '../js/services/users.js';
 import { ValidationError, RuleError } from '../js/services/errors.js';
 
@@ -28,6 +29,7 @@ beforeEach(async () => {
   resetStorage();
   storage.__resetForTests();
   await ensureSeed({ today: TODAY });
+  await login('admin', 'Admin.Demo26');
 });
 
 test('Datos iniciales: 300 trabajadores activos, 100 por empresa y RUN válidos y únicos', () => {
@@ -176,7 +178,6 @@ test('PF-09 Usuarios: crear, editar, desactivar y protecciones', async () => {
   await updateUser(u.id_usuario, { ...edited, activo: false });
   await assert.rejects(() => login('nuevo.enc', 'Clave.Demo1'), /inactiva/);
   await assert.rejects(() => updateUser(admin.id_usuario, { ...admin, activo: false }), /inició sesión/);
-  await login('austral', 'Austral.Demo26');
   await assert.rejects(() => updateUser(admin.id_usuario, { ...admin, perfil: 'encargado', id_empresa: 1 }), /último administrador/);
   assert.equal(filterUsers({ estado: 'inactivos' }).length, 2);
   assert.equal(listUsers().length, 6);
@@ -191,4 +192,97 @@ test('PF-10 Capacidad: 500 trabajadores con filtros y paginación', () => {
   assert.equal(res.length, 200);
   assert.equal(res.slice(190, 200).length, 10);
   assert.equal(computeIndicators({}).activos, 500);
+});
+
+/* ---------- Alcance por perfil y empresa (RN-10, RN-20 a RN-24) ---------- */
+const MANAGERS = [['austral', 'Austral.Demo26', 1, 'Austral Corp'], ['american', 'American.Demo26', 2, 'American Tur'], ['astral', 'Astral.Demo26', 3, 'Astral Trip']];
+const RANGE = { desde: addDays(TODAY, -30), hasta: TODAY };
+
+for (const [username, clave, id, nombre] of MANAGERS) {
+  test(`Alcance de ${username}: panel, trabajadores, asistencia, reportes y CSV solo de ${nombre}`, async () => {
+    const other = (id % 3) + 1;
+    const foreign = listWorkers().find((w) => w.id_empresa === other);
+    await login(username, clave);
+    assert.deepEqual(listCompanies().map((c) => c.nombre), [nombre]);
+    const ind = computeIndicators();
+    assert.deepEqual([ind.activos, ind.enJornada, ind.finalizada, ind.sinRegistro, ind.conEntradaPct], [100, 46, 38, 16, 84]);
+    assert.deepEqual(ind.porEmpresa.map((c) => c.nombre), [nombre]);
+    assert.equal(computeIndicators({ empresa: other }).activos, 0);
+    assert.equal(filterWorkers({}).length, 100);
+    assert.equal(filterWorkers({ empresa: other }).length, 0);
+    assert.ok(listAttendance().length > 0 && listAttendance().every((r) => r.id_empresa === id));
+    assert.equal(workerHistory(foreign.id_trabajador).length, 0);
+    for (const rep of ['REP-01', 'REP-02']) {
+      const r = generateReport(rep, {});
+      assert.equal(r.total, 100);
+      assert.deepEqual(r.columns.slice(1), [nombre, 'Total']);
+    }
+    assert.deepEqual(generateReport('REP-03', {}).rows, [[nombre, 100]]);
+    const csv = reportToCsvData(generateReport('REP-05', RANGE));
+    assert.equal(csv.rows.length, listAttendance().length);
+    assert.ok(csv.rows.every((r) => r[1] === nombre));
+    for (const rep of ['REP-01', 'REP-02', 'REP-03', 'REP-05']) {
+      assert.throws(() => generateReport(rep, { ...RANGE, empresa: other }), (e) => Boolean(e.fields.empresa));
+    }
+    assert.throws(() => generateReport('REP-04', { ...RANGE, trabajador: foreign.id_trabajador }), (e) => Boolean(e.fields.trabajador));
+    assert.ok(listUsers().every((u) => u.perfil === 'encargado' && u.id_empresa === id));
+  });
+}
+
+test('Alcance: el encargado crea en su empresa y no opera sobre otras', async () => {
+  const foreign = listWorkers().find((w) => w.id_empresa === 1);
+  const admin = listUsers().find((u) => u.username === 'admin');
+  const austral = listUsers().find((u) => u.username === 'austral');
+  await login('american', 'American.Demo26');
+  const { id_empresa, ...noCompany } = newWorker();
+  const w = createWorker(noCompany);
+  assert.equal(w.id_empresa, 2);
+  assert.throws(() => createWorker(newWorker({ run: validRun(30123457), id_empresa: 1 })), (e) => Boolean(e.fields.id_empresa));
+  assert.throws(() => createWorker({ ...noCompany, run: foreign.run }), (e) => /Ya existe/.test(e.fields.run), 'RUN único en todo el holding');
+  assert.throws(() => updateWorker(w.id_trabajador, { ...w, id_empresa: 3 }), (e) => Boolean(e.fields.id_empresa));
+  assert.throws(() => updateWorker(foreign.id_trabajador, { ...foreign, id_empresa: 2 }), /no pertenece/);
+  assert.throws(() => registerEntry(foreign.id_trabajador, '08:00'), /no pertenece/);
+  assert.throws(() => registerExit(foreign.id_trabajador, '23:59'), /no pertenece/);
+
+  const account = { nombre: 'Encargado Dos', username: 'american2', clave: 'Clave.Demo1' };
+  const u = await createUser(account);
+  assert.deepEqual([u.perfil, u.id_empresa], ['encargado', 2]);
+  await assert.rejects(() => createUser({ ...account, username: 'x-admin', perfil: 'administrador' }), (e) => Boolean(e.fields.perfil));
+  await assert.rejects(() => createUser({ ...account, username: 'x-otra', id_empresa: 1 }), (e) => Boolean(e.fields.id_empresa));
+  await assert.rejects(() => createUser({ ...account, username: 'austral' }), (e) => /en uso/.test(e.fields.username));
+  await assert.rejects(() => updateUser(u.id_usuario, { ...u, perfil: 'administrador' }), (e) => Boolean(e.fields.perfil));
+  await assert.rejects(() => updateUser(austral.id_usuario, { ...austral, activo: false }), /no pertenece/);
+  await assert.rejects(() => updateUser(admin.id_usuario, { ...admin, activo: false }), /no pertenece/);
+
+  await login('admin', 'Admin.Demo26');
+  assert.equal(listWorkers().length, 301, 'guardar desde un encargado conserva las demás empresas');
+  assert.equal(listUsers().length, 6);
+});
+
+test('Alcance: el traslado mantiene cada registro en su empresa histórica', async () => {
+  const w = createWorker(newWorker());
+  const total = listAttendance().length;
+  registerEntry(w.id_trabajador, '08:00');
+  updateWorker(w.id_trabajador, { ...w, id_empresa: 3 });
+  assert.equal(computeIndicators({ empresa: 3 }).sinRegistro, 17, 'el registro de la empresa anterior no cuenta en la nueva');
+  await login('astral', 'Astral.Demo26');
+  assert.ok(filterWorkers({}).some((x) => x.id_trabajador === w.id_trabajador));
+  assert.equal(workerHistory(w.id_trabajador).length, 0);
+  assert.throws(() => registerEntry(w.id_trabajador, '09:00'), /empresa anterior/);
+  assert.throws(() => registerExit(w.id_trabajador, '18:00'), /empresa anterior/);
+  await login('austral', 'Austral.Demo26');
+  assert.equal(filterWorkers({}).some((x) => x.id_trabajador === w.id_trabajador), false);
+  assert.ok(reportWorkers().some((x) => x.id_trabajador === w.id_trabajador));
+  const rep = generateReport('REP-04', { ...RANGE, trabajador: w.id_trabajador });
+  assert.deepEqual(rep.rows.map((r) => [r[1], r[3]]), [['Austral Corp', 'Prueba Ficticia Demo']]);
+  await login('admin', 'Admin.Demo26');
+  assert.equal(listAttendance().length, total + 1);
+  assert.equal(registerExit(w.id_trabajador, '18:00').id_empresa, 1);
+});
+
+test('Alcance: sin sesión no se entregan datos ni se permiten cambios', async () => {
+  logout();
+  assert.equal(listWorkers().length + listAttendance().length + listUsers().length + listCompanies().length, 0);
+  assert.throws(() => createWorker(newWorker()), ValidationError);
+  await assert.rejects(() => createUser({ nombre: 'Nadie', username: 'nadie', clave: 'Clave.Demo1', perfil: 'administrador' }), ValidationError);
 });

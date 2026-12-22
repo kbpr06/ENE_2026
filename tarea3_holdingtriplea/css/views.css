@@ -3,6 +3,8 @@
 /* ---------- Encabezado de página ---------- */
 .page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .page-sub { display: flex; align-items: center; gap: .4rem; margin-top: .3rem; color: var(--text-muted); }
+/* Empresa fija del encargado, en el lugar del selector del administrador. */
+.page-company { display: flex; align-items: center; gap: .5rem; font-size: 1.1rem; font-weight: 700; color: var(--primary); }
 .updated { display: flex; align-items: center; gap: .4rem; font-size: .8rem; color: var(--text-muted); }
 .updated .icon { width: 14px; height: 14px; }
 
@@ -79,6 +81,7 @@
 .filters { padding: 1rem 1.25rem; }
 .filters__grid { display: grid; gap: .9rem; align-items: end; }
 .filters__grid--workers { grid-template-columns: minmax(220px, 2fr) repeat(4, minmax(140px, 1fr)) auto; }
+.filters__grid--fixed { grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(140px, 1fr)) auto; }
 .filters__grid--users { grid-template-columns: minmax(240px, 2fr) repeat(2, minmax(160px, 1fr)); }
 .filters__actions { display: flex; }
 
@@ -108,14 +111,15 @@
 
 @media (max-width: 1400px) {
   .filters__grid--workers { grid-template-columns: repeat(4, minmax(0, 1fr)) auto; }
+  .filters__grid--fixed { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
   .filters__grid--workers .field--search { grid-column: 1 / -1; }
 }
 @media (max-width: 860px) {
-  .filters__grid--workers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filters__grid--workers, .filters__grid--fixed { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
 @media (max-width: 640px) {
-  .filters__grid--workers, .filters__grid--users { grid-template-columns: 1fr; }
+  .filters__grid--workers, .filters__grid--fixed, .filters__grid--users { grid-template-columns: 1fr; }
   .worker-picker { grid-template-columns: 1fr; }
   .field--inline { width: 100%; flex-wrap: wrap; }
   .field--inline select { min-width: 0; flex: 1; }

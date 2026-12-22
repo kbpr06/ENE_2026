@@ -6,9 +6,21 @@ import { normalizeText, compareText } from '../core/format.js';
 import { hashPassword } from '../core/hash.js';
 import { PERFILES } from '../data/catalogs.js';
 import { companyExists } from './companies.js';
+import { scopeCompanyId, inScope } from './scope.js';
 import { ValidationError, RuleError } from './errors.js';
 
-export function listUsers() { return loadList(KEYS.users); }
+/** Todas las cuentas. Uso interno: inicio de sesión, unicidad del usuario, protecciones y guardado. */
+export function allUsers() { return loadList(KEYS.users); }
+
+/** El administrador gestiona todas las cuentas; el encargado, solo las de encargados de su empresa (RN-10). */
+function canManage(user, scope = scopeCompanyId()) {
+  return scope === null || (user.perfil === 'encargado' && inScope(user.id_empresa, scope));
+}
+
+export function listUsers() {
+  const scope = scopeCompanyId();
+  return allUsers().filter((u) => canManage(u, scope));
+}
 
 export function getUser(id) { return listUsers().find((u) => u.id_usuario === Number(id)) ?? null; }
 
@@ -17,18 +29,20 @@ export const normalizeUsername = (s) => String(s ?? '').trim().toLowerCase();
 function sessionUserId() { return load(KEYS.session, null)?.id_usuario ?? null; }
 
 function clean(data) {
-  const perfil = String(data.perfil ?? '');
+  const scope = scopeCompanyId();
+  // Para el encargado, perfil y empresa se asignan automáticamente.
+  const perfil = String(data.perfil || (scope === null ? '' : 'encargado'));
   return {
     nombre: String(data.nombre ?? '').trim().replace(/\s+/g, ' '),
     username: normalizeUsername(data.username),
     clave: String(data.clave ?? ''),
     perfil,
-    id_empresa: data.id_empresa ? Number(data.id_empresa) : null,
+    id_empresa: Number(data.id_empresa) || scope || null,
     activo: data.activo === undefined ? true : Boolean(data.activo)
   };
 }
 
-export function validateUser(data, currentId = null, users = listUsers()) {
+export function validateUser(data, currentId = null, users = allUsers()) {
   const d = clean(data);
   const errors = {};
   if (!d.nombre) errors.nombre = 'Ingrese el nombre.';
@@ -39,8 +53,10 @@ export function validateUser(data, currentId = null, users = listUsers()) {
   if (currentId === null && !d.clave) errors.clave = 'Ingrese una contraseña demostrativa.';
   else if (d.clave && (d.clave.length < 8 || d.clave.length > 40)) errors.clave = 'La contraseña debe tener entre 8 y 40 caracteres.';
   if (!PERFILES[d.perfil]) errors.perfil = 'Seleccione un perfil.';
+  else if (scopeCompanyId() !== null && d.perfil !== 'encargado') errors.perfil = 'Solo un administrador puede asignar este perfil.';
   if (d.perfil === 'encargado' && !d.id_empresa) errors.id_empresa = 'La empresa es obligatoria para el encargado de empresa.';
   else if (d.id_empresa && !companyExists(d.id_empresa)) errors.id_empresa = 'Seleccione una empresa vigente.';
+  else if (!inScope(d.id_empresa)) errors.id_empresa = 'Solo puede asignar cuentas a su empresa.';
   return errors;
 }
 
@@ -58,7 +74,7 @@ function assertProtections(before, after, users) {
 }
 
 export async function createUser(data) {
-  const users = listUsers();
+  const users = allUsers();
   const errors = validateUser(data, null, users);
   if (Object.keys(errors).length) throw new ValidationError(errors);
   const d = clean(data);
@@ -78,9 +94,9 @@ export async function createUser(data) {
 
 /** Si no se proporciona una nueva clave, se conserva la actual. */
 export async function updateUser(id, data) {
-  const users = listUsers();
+  const users = allUsers();
   const idx = users.findIndex((u) => u.id_usuario === Number(id));
-  if (idx === -1) throw new RuleError('La cuenta no existe.');
+  if (idx === -1 || !canManage(users[idx])) throw new RuleError('La cuenta no existe o no pertenece a su empresa.');
   const errors = validateUser(data, users[idx].id_usuario, users);
   if (Object.keys(errors).length) throw new ValidationError(errors);
   const d = clean(data);

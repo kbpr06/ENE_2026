@@ -1,11 +1,11 @@
 // Generación de los cinco reportes (RF-06, RF-07, RN-21 a RN-24).
-// Los filtros se aplican antes de agrupar, ordenar o exportar. El resultado contiene todas las filas
+// Las colecciones ya vienen limitadas al alcance de la sesión. Los filtros se aplican antes de agrupar, ordenar o exportar. El resultado contiene todas las filas
 // (no solo la página visible), de modo que la exportación CSV coincide con el conjunto filtrado.
 import { todayISO, formatDate, isISODate, compareText } from '../core/format.js';
 import { formatRun } from '../core/run.js';
 import { ESTADOS_CIVILES, COMUNAS } from '../data/catalogs.js';
 import { listCompanies, companyName } from './companies.js';
-import { listWorkers, fullName } from './workers.js';
+import { listWorkers, allWorkers, fullName } from './workers.js';
 import { listAttendance, recordStatus, STATUS } from './attendance.js';
 import { ValidationError } from './errors.js';
 
@@ -15,7 +15,7 @@ export const REPORTS = Object.freeze([
   { id: 'REP-02', slug: 'comuna', label: 'Personal por comuna', filters: ['empresa', 'comuna', 'estado'],
     help: 'Cantidad de trabajadores por comuna y empresa vigente, con totales por fila y columna.' },
   { id: 'REP-03', slug: 'total-empresa', label: 'Total de trabajadores por empresa', filters: ['empresa', 'estado'],
-    help: 'Dotación de cada empresa y total general del holding.' },
+    help: 'Dotación de cada empresa y total general.' },
   { id: 'REP-04', slug: 'asistencia-trabajador', label: 'Asistencia por trabajador', filters: ['trabajador', 'empresa', 'desde', 'hasta'],
     help: 'Registros de entrada y salida de un trabajador en el rango de fechas, con la empresa registrada en cada jornada.' },
   { id: 'REP-05', slug: 'asistencia-empresa', label: 'Asistencia por empresa', filters: ['empresa', 'desde', 'hasta'],
@@ -25,6 +25,12 @@ export const REPORTS = Object.freeze([
 export const ESTADO_OPTIONS = Object.freeze({ activos: 'Activos', inactivos: 'Inactivos', todos: 'Todos' });
 
 export const getReport = (id) => REPORTS.find((r) => r.id === id) ?? null;
+
+/** Trabajadores consultables en REP-04: los de la empresa vigente y los trasladados con registros autorizados. */
+export function reportWorkers() {
+  const ids = new Set([...listWorkers(), ...listAttendance()].map((r) => r.id_trabajador));
+  return allWorkers().filter((w) => ids.has(w.id_trabajador));
+}
 
 function byEstado(estado) {
   if (estado === 'inactivos') return (w) => !w.activo;
@@ -86,7 +92,7 @@ function totalByCompany(f) {
 
 function attendanceList(f, { requireWorker }) {
   const today = todayISO();
-  const workers = new Map(listWorkers().map((w) => [w.id_trabajador, w]));
+  const workers = new Map(allWorkers().map((w) => [w.id_trabajador, w]));
   const companies = listCompanies();
   const records = listAttendance().filter((r) =>
     r.fecha >= f.desde && r.fecha <= f.hasta &&
@@ -125,9 +131,10 @@ export function validateFilters(id, f) {
   const report = getReport(id);
   const errors = {};
   if (!report) { errors.tipo = 'Seleccione un tipo de reporte.'; return errors; }
-  if (report.filters.includes('trabajador') && !listWorkers().some((w) => w.id_trabajador === Number(f.trabajador))) {
+  if (report.filters.includes('trabajador') && !reportWorkers().some((w) => w.id_trabajador === Number(f.trabajador))) {
     errors.trabajador = 'Seleccione un trabajador.';
   }
+  if (f.empresa && !listCompanies().some((c) => c.id_empresa === Number(f.empresa))) errors.empresa = 'No tiene acceso a esta empresa.';
   if (report.filters.includes('desde')) {
     if (!isISODate(f.desde)) errors.desde = 'Ingrese una fecha inicial válida.';
     if (!isISODate(f.hasta)) errors.hasta = 'Ingrese una fecha final válida.';

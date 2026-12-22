@@ -5,17 +5,23 @@ import { escapeHtml, formatNumber } from '../core/format.js';
 import { PERFILES } from '../data/catalogs.js';
 import { listCompanies, companyName } from '../services/companies.js';
 import { filterUsers, countUsers, getUser, createUser, updateUser } from '../services/users.js';
+import { scopeCompanyId, sessionKey } from '../services/scope.js';
 import { currentUser } from '../services/auth.js';
 import { ValidationError, RuleError } from '../services/errors.js';
 import { openModal } from '../components/modal.js';
 import { paginationHtml, pageSlice } from '../components/pagination.js';
 import { badge } from '../components/status.js';
 
-const state = { q: '', perfil: '', estado: 'todos', page: 1 };
-const perfilOpts = Object.entries(PERFILES).map(([value, label]) => ({ value, label }));
+const initialState = () => ({ q: '', perfil: '', estado: 'todos', page: 1 });
+let state = initialState();
+let stateFor = ''; // Sesión a la que pertenecen los filtros: al cambiar de cuenta se reinician.
+const isAdmin = () => scopeCompanyId() === null;
+/** El encargado solo consulta y asigna su mismo perfil. */
+const perfilOpts = () => Object.entries(PERFILES).filter(([value]) => isAdmin() || value === 'encargado').map(([value, label]) => ({ value, label }));
 
 export default function renderUsers(main, { onSelfUpdated }) {
   document.title = 'Usuarios · Holding Triple A';
+  if (stateFor !== sessionKey()) { state = initialState(); stateFor = sessionKey(); }
 
   main.innerHTML = `
     <header class="page-header">
@@ -28,7 +34,7 @@ export default function renderUsers(main, { onSelfUpdated }) {
         <div class="field field--search"><label for="u-q">Buscar</label>
           <div class="input-icon">${icon('search')}<input id="u-q" type="search" placeholder="Nombre o usuario" value="${escapeHtml(state.q)}" autocomplete="off"></div></div>
         <div class="field"><label for="u-perfil">Perfil</label>
-          <select id="u-perfil" data-filter="perfil">${options([{ value: '', label: 'Todos' }, ...perfilOpts], state.perfil)}</select></div>
+          <select id="u-perfil" data-filter="perfil">${options([{ value: '', label: 'Todos' }, ...perfilOpts()], state.perfil)}</select></div>
         <div class="field"><label for="u-estado">Estado</label>
           <select id="u-estado" data-filter="estado">${options([{ value: 'todos', label: 'Todos' }, { value: 'activos', label: 'Activos' }, { value: 'inactivos', label: 'Inactivos' }], state.estado)}</select></div>
       </div>
@@ -54,7 +60,7 @@ export default function renderUsers(main, { onSelfUpdated }) {
             <td><span class="cell-main">${escapeHtml(u.nombre)}${me?.id_usuario === u.id_usuario ? ' <span class="tag">Sesión actual</span>' : ''}</span>
               <span class="cell-sub mono">${escapeHtml(u.username)}</span></td>
             <td>${escapeHtml(PERFILES[u.perfil] ?? u.perfil)}</td>
-            <td>${u.id_empresa ? escapeHtml(companyName(u.id_empresa)) : '<span class="muted">Holding</span>'}</td>
+            <td>${u.perfil === 'encargado' ? escapeHtml(companyName(u.id_empresa)) : '<span class="muted">Holding</span>'}</td>
             <td>${badge(u.activo ? 'Activo' : 'Inactivo')}</td>
             <td class="col-actions"><button type="button" class="btn btn--ghost btn--sm" data-action="edit" data-id="${u.id_usuario}"
               aria-label="Editar la cuenta ${escapeHtml(u.username)}">${icon('pencil')}<span>Editar</span></button></td>
@@ -91,6 +97,7 @@ function field(name, label, control, hint = '') {
 
 function openUserForm(user, onSaved, onSelfUpdated) {
   const editing = Boolean(user);
+  const admin = isAdmin();
   const u = user ?? { nombre: '', username: '', perfil: '', id_empresa: null, activo: true };
   const me = currentUser();
   const isSelf = editing && me?.id_usuario === u.id_usuario;
@@ -107,16 +114,16 @@ function openUserForm(user, onSaved, onSelfUpdated) {
           ${field('clave', 'Contraseña demostrativa', `<div class="input-group"><input id="uf-clave" name="clave" type="password" maxlength="40" autocomplete="new-password" ${d('clave', true)} ${editing ? '' : 'required'}>
             <button type="button" class="input-group__btn" data-action="toggle-pass" aria-controls="uf-clave" aria-pressed="false">${icon('eye')}<span>Mostrar</span></button></div>`,
             editing ? 'Déjela en blanco para conservar la contraseña actual.' : 'Entre 8 y 40 caracteres. Use una clave ficticia.')}
-          ${field('perfil', 'Perfil', `<select id="uf-perfil" name="perfil" ${d('perfil')} required>${options([{ value: '', label: 'Seleccione…' }, ...perfilOpts], u.perfil)}</select>`)}
-          ${field('id_empresa', 'Empresa', `<select id="uf-id_empresa" name="id_empresa" ${d('id_empresa', true)}>${options([{ value: '', label: 'Holding (sin empresa)' }, ...companies], u.id_empresa ?? '')}</select>`,
-            'Obligatoria para el encargado de empresa; opcional para el administrador.')}
+          ${field('perfil', 'Perfil', `<select id="uf-perfil" name="perfil" ${d('perfil')} ${admin ? 'required' : 'disabled'}>${options(admin ? [{ value: '', label: 'Seleccione…' }, ...perfilOpts()] : perfilOpts(), u.perfil)}</select>`)}
+          ${field('id_empresa', 'Empresa', `<select id="uf-id_empresa" name="id_empresa" ${d('id_empresa', true)} ${admin ? '' : 'disabled'}>${options(admin ? [{ value: '', label: 'Holding (sin empresa)' }, ...companies] : companies, u.id_empresa ?? '')}</select>`,
+            !admin ? 'Asignada automáticamente según su cuenta.' : 'Obligatoria para el encargado de empresa; opcional para el administrador.')}
         </div>
         <label class="switch">
           <input type="checkbox" name="activo" ${u.activo ? 'checked' : ''} ${isSelf ? 'disabled' : ''}>
           <span class="switch__track" aria-hidden="true"></span>
           <span><strong>Cuenta activa</strong><small>${isSelf ? 'No es posible desactivar la cuenta de la sesión actual.' : 'Una cuenta inactiva se conserva, pero no puede iniciar sesión.'}</small></span>
         </label>
-        <p class="notice notice--info">${icon('info')}<span>Ambos perfiles acceden a las mismas funciones y datos durante la demostración.</span></p>
+        <p class="notice notice--info">${icon('info')}<span>${admin ? 'El administrador accede a las tres empresas. El encargado solo accede a la información de su empresa.' : 'Solo puede gestionar cuentas de encargados de su empresa.'}</span></p>
         <p class="form-alert" role="alert" tabindex="-1" hidden></p>
         <div class="form-actions">
           <button type="button" class="btn btn--ghost" data-close>Cancelar</button>

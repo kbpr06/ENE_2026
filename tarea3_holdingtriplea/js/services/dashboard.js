@@ -1,14 +1,14 @@
 // Indicadores del panel general (RF-05, RN-17 a RN-20).
-// Se agrupa por la empresa vigente de los trabajadores activos; el estado diario se obtiene por id de trabajador.
+// Se agrupa por la empresa vigente de los trabajadores activos; el estado diario se obtiene de los registros de esa empresa.
 import { todayISO } from '../core/format.js';
 import { listWorkers } from './workers.js';
-import { listAttendance, indexByWorkerDate, dailyStatus, STATUS } from './attendance.js';
+import { listAttendance, indexByWorkerDate, currentRecord, dailyStatus, STATUS } from './attendance.js';
 import { listCompanies } from './companies.js';
 
 function tally(workers, index, fecha) {
   const t = { activos: workers.length, enJornada: 0, finalizada: 0, sinRegistro: 0 };
   for (const w of workers) {
-    const s = dailyStatus(index.get(`${w.id_trabajador}|${fecha}`));
+    const s = dailyStatus(currentRecord(index, w, fecha));
     if (s === STATUS.EN_JORNADA) t.enJornada++;
     else if (s === STATUS.FINALIZADA) t.finalizada++;
     else t.sinRegistro++;
@@ -19,7 +19,7 @@ function tally(workers, index, fecha) {
   return t;
 }
 
-/** empresa: 'todas' o id_empresa. */
+/** empresa: 'todas' (las autorizadas para la sesión) o id_empresa. */
 export function computeIndicators({ empresa = 'todas', fecha = todayISO() } = {}) {
   const companies = listCompanies();
   const index = indexByWorkerDate(listAttendance());

@@ -5,9 +5,14 @@ import { isValidRun, normalizeRun, cleanRun } from '../core/run.js';
 import { normalizeText, compareText } from '../core/format.js';
 import { ESTADOS_CIVILES, COMUNAS } from '../data/catalogs.js';
 import { companyExists } from './companies.js';
+import { scopeCompanyId, inScope, onlyInScope } from './scope.js';
 import { ValidationError } from './errors.js';
 
-export function listWorkers() { return loadList(KEYS.workers); }
+/** Todas las fichas del holding. Uso interno: unicidad del RUN, guardado y nombres en registros históricos. */
+export function allWorkers() { return loadList(KEYS.workers); }
+
+/** Trabajadores cuya empresa vigente está dentro del alcance de la sesión (RN-10). */
+export function listWorkers() { return onlyInScope(allWorkers()); }
 
 export function getWorker(id) { return listWorkers().find((w) => w.id_trabajador === Number(id)) ?? null; }
 
@@ -20,13 +25,13 @@ function clean(data) {
     apellidos: String(data.apellidos ?? '').trim().replace(/\s+/g, ' '),
     estado_civil: String(data.estado_civil ?? ''),
     comuna: String(data.comuna ?? ''),
-    id_empresa: Number(data.id_empresa) || null,
+    id_empresa: Number(data.id_empresa) || scopeCompanyId() || null, // El encargado usa la empresa de su sesión.
     activo: data.activo === undefined ? true : Boolean(data.activo)
   };
 }
 
 /** RN-02, RN-03 y RN-04. Devuelve un objeto de errores por campo (vacío si es válido). */
-export function validateWorker(data, currentId = null, workers = listWorkers()) {
+export function validateWorker(data, currentId = null, workers = allWorkers()) {
   const d = clean(data);
   const errors = {};
   const nameRe = /^[\p{L}' .-]{2,60}$/u;
@@ -43,11 +48,12 @@ export function validateWorker(data, currentId = null, workers = listWorkers()) 
   if (!ESTADOS_CIVILES.includes(d.estado_civil)) errors.estado_civil = 'Seleccione el estado civil.';
   if (!COMUNAS.includes(d.comuna)) errors.comuna = 'Seleccione la comuna.';
   if (!d.id_empresa || !companyExists(d.id_empresa)) errors.id_empresa = 'Seleccione una empresa vigente.';
+  else if (!inScope(d.id_empresa)) errors.id_empresa = 'Solo puede asignar trabajadores a su empresa.';
   return errors;
 }
 
 export function createWorker(data) {
-  const workers = listWorkers();
+  const workers = allWorkers();
   const errors = validateWorker(data, null, workers);
   if (Object.keys(errors).length) throw new ValidationError(errors);
   const d = clean(data);
@@ -59,9 +65,9 @@ export function createWorker(data) {
 
 /** El cambio de empresa no altera las asistencias ya registradas (RN-06, RN-16). */
 export function updateWorker(id, data) {
-  const workers = listWorkers();
+  const workers = allWorkers();
   const idx = workers.findIndex((w) => w.id_trabajador === Number(id));
-  if (idx === -1) throw new ValidationError({}, 'El trabajador no existe.');
+  if (idx === -1 || !inScope(workers[idx].id_empresa)) throw new ValidationError({}, 'El trabajador no existe o no pertenece a su empresa.');
   const errors = validateWorker(data, workers[idx].id_trabajador, workers);
   if (Object.keys(errors).length) throw new ValidationError(errors);
   const d = clean(data);

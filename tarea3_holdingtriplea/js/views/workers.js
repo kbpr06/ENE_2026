@@ -5,9 +5,10 @@ import { escapeHtml, todayISO, formatLongDate, formatDate, nowHM } from '../core
 import { formatRun, isValidRun } from '../core/run.js';
 import { ESTADOS_CIVILES, COMUNAS } from '../data/catalogs.js';
 import { listCompanies, companyName } from '../services/companies.js';
+import { scopeCompanyId, sessionKey } from '../services/scope.js';
 import { filterWorkers, getWorker, createWorker, updateWorker, fullName } from '../services/workers.js';
 import {
-  listAttendance, indexByWorkerDate, dailyStatus, recordStatus, findRecord, registerEntry, registerExit, workerHistory, STATUS
+  listAttendance, indexByWorkerDate, currentRecord, dailyStatus, recordStatus, findRecord, registerEntry, registerExit, workerHistory, STATUS
 } from '../services/attendance.js';
 import { ValidationError, RuleError } from '../services/errors.js';
 import { openModal } from '../components/modal.js';
@@ -15,12 +16,16 @@ import { paginationHtml, pageSlice } from '../components/pagination.js';
 import { badge } from '../components/status.js';
 
 // Selección contextual: los filtros se conservan al volver a la vista durante la sesión de la página.
-const state = { q: '', empresa: '', comuna: '', estadoCivil: '', estado: 'todos', page: 1 };
+const initialState = () => ({ q: '', empresa: '', comuna: '', estadoCivil: '', estado: 'todos', page: 1 });
+let state = initialState();
+let stateFor = ''; // Sesión a la que pertenecen los filtros: al cambiar de cuenta se reinician.
 
 const opt = (arr) => arr.map((v) => ({ value: v, label: v }));
 
 export default function renderWorkers(main) {
   document.title = 'Trabajadores · Holding Triple A';
+  if (stateFor !== sessionKey()) { state = initialState(); stateFor = sessionKey(); }
+  const isAdmin = scopeCompanyId() === null;
   const companies = listCompanies();
   const companyOpts = companies.map((c) => ({ value: c.id_empresa, label: c.nombre }));
 
@@ -31,13 +36,13 @@ export default function renderWorkers(main) {
     </header>
 
     <section class="card filters" aria-label="Búsqueda y filtros">
-      <div class="filters__grid filters__grid--workers">
+      <div class="filters__grid filters__grid--workers${isAdmin ? '' : ' filters__grid--fixed'}">
         <div class="field field--search">
           <label for="w-q">Buscar</label>
           <div class="input-icon">${icon('search')}<input id="w-q" type="search" placeholder="Nombre o RUN" value="${escapeHtml(state.q)}" autocomplete="off"></div>
         </div>
-        <div class="field"><label for="w-empresa">Empresa</label>
-          <select id="w-empresa" data-filter="empresa">${options([{ value: '', label: 'Todas' }, ...companyOpts], state.empresa)}</select></div>
+        ${isAdmin ? `<div class="field"><label for="w-empresa">Empresa</label>
+          <select id="w-empresa" data-filter="empresa">${options([{ value: '', label: 'Todas' }, ...companyOpts], state.empresa)}</select></div>` : ''}
         <div class="field"><label for="w-civil">Estado civil</label>
           <select id="w-civil" data-filter="estadoCivil">${options([{ value: '', label: 'Todos' }, ...opt(ESTADOS_CIVILES)], state.estadoCivil)}</select></div>
         <div class="field"><label for="w-comuna">Comuna</label>
@@ -75,7 +80,7 @@ export default function renderWorkers(main) {
             <th scope="col">Asistencia de hoy</th><th scope="col" class="col-actions">Acciones</th></tr></thead>
           <tbody>
             ${items.map((w) => {
-              const rec = index.get(`${w.id_trabajador}|${today}`);
+              const rec = currentRecord(index, w, today);
               const status = dailyStatus(rec);
               const extra = status === STATUS.EN_JORNADA ? `desde ${rec.hora_entrada}` : status === STATUS.FINALIZADA ? `${rec.hora_entrada}–${rec.hora_salida}` : '';
               return `<tr${w.activo ? '' : ' class="is-inactive"'}>
@@ -126,7 +131,7 @@ export default function renderWorkers(main) {
       case 'attendance': openAttendance(getWorker(id), draw); break;
       case 'history': openHistory(getWorker(id)); break;
       case 'clear':
-        Object.assign(state, { q: '', empresa: '', comuna: '', estadoCivil: '', estado: 'todos', page: 1 });
+        Object.assign(state, initialState());
         $('#w-q', main).value = '';
         main.querySelectorAll('[data-filter]').forEach((s) => { s.value = state[s.dataset.filter]; });
         applyFilter();
@@ -152,6 +157,7 @@ function field(name, label, control, hint = '') {
 function openWorkerForm(worker, onSaved) {
   const editing = Boolean(worker);
   const w = worker ?? { run: '', nombres: '', apellidos: '', estado_civil: '', comuna: '', id_empresa: '', activo: true };
+  const isAdmin = scopeCompanyId() === null;
   const companies = listCompanies().map((c) => ({ value: c.id_empresa, label: c.nombre }));
   const desc = (n, hint = false) => `aria-describedby="${hint ? `hint-${n} ` : ''}err-${n}"`;
   const { el, close } = openModal({
@@ -162,9 +168,9 @@ function openWorkerForm(worker, onSaved) {
         <div class="form-grid">
           ${field('run', 'RUN', `<input id="f-run" name="run" type="text" inputmode="text" autocomplete="off" maxlength="12"
             value="${escapeHtml(editing ? formatRun(w.run) : '')}" placeholder="12.345.678-5" ${desc('run', true)} required>`, 'Con dígito verificador. Debe ser único en el holding.')}
-          ${field('id_empresa', 'Empresa', `<select id="f-id_empresa" name="id_empresa" ${desc('id_empresa', editing)} required>
-            ${options([{ value: '', label: 'Seleccione…' }, ...companies], w.id_empresa)}</select>`,
-            editing ? 'Si cambia la empresa, las asistencias ya registradas conservan su empresa histórica.' : '')}
+          ${field('id_empresa', 'Empresa', `<select id="f-id_empresa" name="id_empresa" ${desc('id_empresa', editing || !isAdmin)} ${isAdmin ? 'required' : 'disabled'}>
+            ${options(isAdmin ? [{ value: '', label: 'Seleccione…' }, ...companies] : companies, w.id_empresa)}</select>`,
+            !isAdmin ? 'Asignada automáticamente según su cuenta.' : editing ? 'Si cambia la empresa, las asistencias ya registradas conservan su empresa histórica.' : '')}
           ${field('nombres', 'Nombres', `<input id="f-nombres" name="nombres" type="text" autocomplete="off" maxlength="60" value="${escapeHtml(w.nombres)}" ${desc('nombres')} required>`)}
           ${field('apellidos', 'Apellidos', `<input id="f-apellidos" name="apellidos" type="text" autocomplete="off" maxlength="60" value="${escapeHtml(w.apellidos)}" ${desc('apellidos')} required>`)}
           ${field('estado_civil', 'Estado civil', `<select id="f-estado_civil" name="estado_civil" ${desc('estado_civil')} required>
@@ -230,7 +236,7 @@ function openAttendance(worker, onSaved) {
           <label class="segmented__opt"><input type="radio" name="tipo" value="salida" ${canExit ? 'checked' : 'disabled'}>
             <span>${icon('log-out')}Salida</span></label>
         </fieldset>
-        <p class="field__hint">${canEntry ? 'Aún no registra entrada hoy: corresponde registrar la entrada.' : canExit ? `Entrada registrada a las ${rec.hora_entrada}. La salida debe ser posterior.` : ''}</p>
+        <p class="field__hint">${canEntry ? 'Aún no registra entrada hoy: corresponde registrar la entrada.' : canExit ? `Entrada registrada a las ${rec.hora_entrada}${rec.id_empresa === worker.id_empresa ? '' : ` en ${escapeHtml(companyName(rec.id_empresa))}`}. La salida debe ser posterior.` : ''}</p>
         <div class="field field--narrow">
           <label for="att-hora">Hora (HH:mm)</label>
           <input id="att-hora" name="hora" type="time" value="${nowHM()}" required aria-describedby="err-hora" ${!canEntry && !canExit ? 'disabled' : ''}>

@@ -4,6 +4,8 @@ import { $, toast, refreshIcons } from './core/dom.js';
 import { escapeHtml } from './core/format.js';
 import { ensureSeed } from './services/seed.js';
 import { currentUser, logout } from './services/auth.js';
+import { sessionKey } from './services/scope.js';
+import { KEYS } from './config.js';
 import { shellHtml, bindShell, userBadge } from './components/layout.js';
 
 import renderLogin from './views/login.js';
@@ -20,7 +22,7 @@ const VIEWS = {
 };
 
 const root = document.getElementById('root');
-let shellFor = null;   // id del usuario para el que se construyó la estructura persistente
+let shellFor = null;   // sesión y alcance para los que se construyó la estructura persistente
 let cleanup = null;
 
 const go = (path) => { if (location.hash !== `#${path}`) location.hash = `#${path}`; else render(); };
@@ -52,10 +54,10 @@ function render() {
   if (!view) { go('/panel'); return; }
 
   // RN-07: las vistas administrativas exigen una sesión demostrativa vigente.
-  if (shellFor !== user.id_usuario) {
+  if (shellFor !== sessionKey()) {
     root.innerHTML = shellHtml(path, user);
-    bindShell(root, { onLogout: () => { logout(); toast('Sesión cerrada.', 'info'); go('/login'); } });
-    shellFor = user.id_usuario;
+    bindShell($('.app', root), { onLogout: () => { logout(); toast('Sesión cerrada.', 'info'); go('/login'); } });
+    shellFor = sessionKey();
   }
   root.querySelectorAll('.nav__link[href^="#/"]').forEach((a) => {
     if (a.getAttribute('href') === `#${path}`) a.setAttribute('aria-current', 'page');
@@ -70,7 +72,8 @@ function render() {
   cleanup = view(container, {
     onSelfUpdated: () => {
       const me = currentUser();
-      if (me) { $('#topbar-user', root).innerHTML = userBadge(me); }
+      if (shellFor !== sessionKey()) render(); // Cambió el perfil o la empresa de la propia cuenta.
+      else if (me) { $('#topbar-user', root).innerHTML = userBadge(me); }
     }
   }) ?? null;
   refreshIcons();
@@ -89,6 +92,12 @@ async function start() {
   }
   if (!isPersistent()) toast('El almacenamiento local no está disponible: los cambios se perderán al cerrar la página.', 'warning');
   window.addEventListener('hashchange', () => {
+    try { render(); } catch (err) { handleError(err); }
+  });
+  // Si la sesión o su alcance cambian en otra pestaña, se descarta lo mostrado en esta.
+  window.addEventListener('storage', (e) => {
+    if (![KEYS.session, KEYS.users].includes(e.key) || (shellFor ?? '') === sessionKey()) return;
+    document.querySelectorAll('dialog[open]').forEach((d) => d.close());
     try { render(); } catch (err) { handleError(err); }
   });
   try { render(); } catch (err) { handleError(err); }

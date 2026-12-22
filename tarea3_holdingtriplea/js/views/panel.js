@@ -1,8 +1,9 @@
 // HT-02 · Panel general: dotación activa y estados de asistencia del día (RF-05).
 import { KEYS } from '../config.js';
 import { $, icon, refreshIcons, options, announce } from '../core/dom.js';
-import { todayISO, formatLongDate, formatNumber, nowHM } from '../core/format.js';
+import { escapeHtml, todayISO, formatLongDate, formatNumber, nowHM } from '../core/format.js';
 import { listCompanies } from '../services/companies.js';
+import { scopeCompanyId } from '../services/scope.js';
 import { computeIndicators } from '../services/dashboard.js';
 import { getSettings, setSetting } from '../services/settings.js';
 import { donut, stackedBars, STATUS_COLORS } from '../components/charts.js';
@@ -12,7 +13,9 @@ const pct = (v, t) => (t ? Math.round((v / t) * 100) : 0);
 export default function renderPanel(main) {
   document.title = 'Panel general · Holding Triple A';
   const companies = listCompanies();
-  let empresa = String(getSettings().empresaPanel ?? 'todas');
+  const isAdmin = scopeCompanyId() === null;
+  // El encargado no tiene selector: 'todas' equivale a su única empresa autorizada.
+  let empresa = isAdmin ? String(getSettings().empresaPanel ?? 'todas') : 'todas';
   if (empresa !== 'todas' && !companies.some((c) => String(c.id_empresa) === empresa)) empresa = 'todas';
 
   main.innerHTML = `
@@ -21,11 +24,11 @@ export default function renderPanel(main) {
         <h1>Panel general</h1>
         <p class="page-sub">${icon('calendar-days')}<span>${formatLongDate(todayISO())}</span></p>
       </div>
-      <div class="field field--inline">
+      ${isAdmin ? `<div class="field field--inline">
         <label for="panel-company">Empresa</label>
         <select id="panel-company">${options([{ value: 'todas', label: 'Todas las empresas' },
           ...companies.map((c) => ({ value: c.id_empresa, label: c.nombre }))], empresa)}</select>
-      </div>
+      </div>` : `<p class="page-company">${icon('building-2')}<span><span class="sr-only">Empresa: </span>${escapeHtml(companies[0]?.nombre ?? 'Sin empresa')}</span></p>`}
     </header>
     <div id="panel-body"></div>`;
 
@@ -90,7 +93,7 @@ export default function renderPanel(main) {
     refreshIcons();
   };
 
-  $('#panel-company', main).addEventListener('change', (e) => {
+  $('#panel-company', main)?.addEventListener('change', (e) => {
     empresa = e.target.value;
     setSetting('empresaPanel', empresa);
     draw();

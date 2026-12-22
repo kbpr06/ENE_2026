@@ -45,7 +45,7 @@ Las 25 pruebas cubren la lógica de negocio con Node.js 18 o superior, siguiendo
 node --test "tarea2_bikeorange/tests/*.test.mjs"
 ```
 
-Holding Triple A cuenta con 15 pruebas de lógica (casos PF‑01 a PF‑10 del informe técnico):
+Holding Triple A cuenta con 21 pruebas de lógica (casos PF‑01 a PF‑10 del informe técnico y alcance por perfil y empresa):
 
 ```powershell
 node --test "tarea3_holdingtriplea/tests/*.test.mjs"
@@ -121,6 +121,8 @@ Pantallas del informe técnico:
 - **Datos iniciales:** 300 trabajadores ficticios activos (100 por empresa) con RUN válidos, y asistencia de los 30 días anteriores en días hábiles. El día de la primera carga queda con 138 en jornada, 114 jornadas finalizadas y 48 sin registro (84 % con entrada).
 - **Asistencia:** registro manual de una entrada y una salida por día, con fecha automática; la salida debe ser posterior a la entrada. Cada registro conserva la empresa del trabajador al momento de la entrada.
 - **Reportes:** REP‑01 a REP‑05 (estado civil, comuna, total por empresa, asistencia por trabajador y por empresa). El CSV usa UTF‑8, separador punto y coma, protección ante fórmulas e incluye todas las filas filtradas.
+- **Alcance por perfil:** el administrador consulta las tres empresas y dispone del selector. Cada encargado ve y gestiona solo su empresa en panel, trabajadores, asistencia, reportes, CSV y usuarios; al crear fichas o cuentas, la empresa se asigna automáticamente. La restricción se valida en los servicios (`js/services/scope.js`), no solo en la interfaz.
+- **Traslados:** cada asistencia permanece en su empresa histórica. Si un trabajador se traslada después de registrar su entrada del día, la salida la gestiona el administrador.
 - **Persistencia:** `localStorage` con las claves `ht_companies`, `ht_workers`, `ht_attendance`, `ht_users`, `ht_session`, `ht_settings` y `ht_seed_version`. Se inicializa una sola vez; ante datos dañados informa el error sin reiniciar.
 - **Acceso:** demostrativo, con contraseñas en hash SHA‑256 con sal en el navegador. No constituye seguridad real.
 - **Fecha de los datos:** la distribución del día actual corresponde a la fecha de la primera carga. En días posteriores, los trabajadores aparecen «sin registro» hasta que se registre su asistencia.

@@ -6,20 +6,23 @@ import { formatRun } from '../core/run.js';
 import { toCsv, downloadCsv } from '../core/csv.js';
 import { ESTADOS_CIVILES, COMUNAS } from '../data/catalogs.js';
 import { listCompanies } from '../services/companies.js';
-import { listWorkers, fullName } from '../services/workers.js';
-import { REPORTS, ESTADO_OPTIONS, getReport, generateReport, reportToCsvData, csvFilename } from '../services/reports.js';
+import { scopeCompanyId, inScope, sessionKey } from '../services/scope.js';
+import { fullName } from '../services/workers.js';
+import { REPORTS, ESTADO_OPTIONS, getReport, reportWorkers, generateReport, reportToCsvData, csvFilename } from '../services/reports.js';
 import { ValidationError } from '../services/errors.js';
 import { paginationHtml, pageSlice } from '../components/pagination.js';
 import { columnChart } from '../components/charts.js';
 import { badge } from '../components/status.js';
 
-const state = {
+const initialState = () => ({
   tipo: '',
   values: { empresa: '', estadoCivil: '', comuna: '', estado: 'activos', trabajador: '', desde: addDays(todayISO(), -30), hasta: todayISO() },
   result: null,
   page: 1,
   stale: false
-};
+});
+let state = initialState();
+let stateFor = ''; // Sesión a la que pertenecen filtros y resultados: al cambiar de cuenta se descartan.
 
 const opt = (arr) => arr.map((v) => ({ value: v, label: v }));
 
@@ -28,9 +31,10 @@ function filterField(name, companies, workers) {
   const err = `<p class="field__error" id="err-${name}" data-error-for="${name}" hidden></p>`;
   switch (name) {
     case 'empresa': {
-      const label = state.tipo === 'REP-04' ? 'Empresa histórica (opcional)' : 'Empresa';
-      return `<div class="field"><label for="r-empresa">${label}</label><select id="r-empresa" name="empresa" aria-describedby="err-empresa">
-        ${options([{ value: '', label: 'Todas' }, ...companies.map((c) => ({ value: c.id_empresa, label: c.nombre }))], v.empresa)}</select>${err}</div>`;
+      const isAdmin = scopeCompanyId() === null; // El encargado ve su empresa fija, sin poder cambiarla.
+      const label = isAdmin && state.tipo === 'REP-04' ? 'Empresa histórica (opcional)' : 'Empresa';
+      return `<div class="field"><label for="r-empresa">${label}</label><select id="r-empresa" name="empresa" aria-describedby="err-empresa" ${isAdmin ? '' : 'disabled'}>
+        ${options([...(isAdmin ? [{ value: '', label: 'Todas' }] : []), ...companies.map((c) => ({ value: c.id_empresa, label: c.nombre }))], v.empresa)}</select>${err}</div>`;
     }
     case 'estadoCivil':
       return `<div class="field"><label for="r-civil">Estado civil</label><select id="r-civil" name="estadoCivil">
@@ -60,17 +64,19 @@ function workerOptions(workers, text, selected) {
   const t = text.trim().toLowerCase();
   const list = workers.filter((w) => !t || fullName(w).toLowerCase().includes(t) || w.run.replace('-', '').includes(t.replace(/[.-]/g, '')));
   return options([{ value: '', label: list.length ? `Seleccione un trabajador (${list.length})` : 'Sin coincidencias' },
-    ...list.map((w) => ({ value: w.id_trabajador, label: `${w.apellidos}, ${w.nombres} · ${formatRun(w.run)}${w.activo ? '' : ' (inactivo)'}` }))], selected);
+    ...list.map((w) => ({ value: w.id_trabajador, label: `${w.apellidos}, ${w.nombres} · ${formatRun(w.run)}${!inScope(w.id_empresa) ? ' (trasladado)' : w.activo ? '' : ' (inactivo)'}` }))], selected);
 }
 
 export default function renderReports(main) {
   document.title = 'Reportes · Holding Triple A';
+  if (stateFor !== sessionKey()) { state = initialState(); stateFor = sessionKey(); }
+  const isAdmin = scopeCompanyId() === null;
   const companies = listCompanies();
-  const workers = [...listWorkers()].sort((a, b) => compareText(a.apellidos, b.apellidos) || compareText(a.nombres, b.nombres));
+  const workers = reportWorkers().sort((a, b) => compareText(a.apellidos, b.apellidos) || compareText(a.nombres, b.nombres));
 
   main.innerHTML = `
     <header class="page-header">
-      <div><h1>Reportes</h1><p class="page-sub">Consultas de dotación y asistencia del holding, con exportación CSV.</p></div>
+      <div><h1>Reportes</h1><p class="page-sub">Consultas de dotación y asistencia ${isAdmin ? 'del holding' : `de ${escapeHtml(companies[0]?.nombre ?? 'su empresa')}`}, con exportación CSV.</p></div>
     </header>
     <section class="card" aria-label="Parámetros del reporte">
       <form id="report-form" novalidate>

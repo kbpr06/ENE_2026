@@ -16,7 +16,7 @@ export const NAV = [
 const initials = (name) => name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
 
 export function userBadge(user) {
-  const scope = user.id_empresa ? companyName(user.id_empresa) : 'Holding';
+  const scope = user.perfil === 'administrador' ? 'Holding' : companyName(user.id_empresa);
   return `<span class="avatar" aria-hidden="true">${escapeHtml(initials(user.nombre))}</span>
     <span class="topbar__who"><strong>${escapeHtml(user.nombre)}</strong>
     <span>${escapeHtml(PERFILES[user.perfil])} · ${escapeHtml(scope)}</span></span>`;
