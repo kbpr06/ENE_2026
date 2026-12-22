@@ -9,27 +9,6 @@ Portal de prototipos de la Evaluación Nacional de Especialidad. Ingeniería en 
 | Tarea 3 · Holding Triple A | Prototipo funcional según informe técnico | `tarea3_holdingtriplea/` |
 | Tarea 4 · Restaurante Siglo XXI | Prototipo funcional según informe técnico | `tarea4_restaurantesigloxxi/` |
 
-## Ejecución local
-
-El proyecto es estático: HTML5, CSS3 y módulos ES, sin compilación ni dependencias instaladas. Los módulos ES requieren un servidor HTTP; no funcionan abriendo el archivo directamente con `file://`.
-
-```powershell
-python -m http.server 8080 --bind 127.0.0.1
-```
-
-Luego abre `http://127.0.0.1:8080/` para el portal, `http://127.0.0.1:8080/tarea2_bikeorange/` para Bike Orange, `http://127.0.0.1:8080/tarea3_holdingtriplea/` para Holding Triple A o `http://127.0.0.1:8080/tarea4_restaurantesigloxxi/` para Restaurante Siglo XXI.
-
-Bibliotecas cargadas desde CDN con versión fija (requieren conexión):
-
-- Leaflet 1.9.4 con teselas de OpenStreetMap.
-- Lucide 0.469.0 (Bike Orange y Holding Triple A).
-- Google Fonts: Manrope, Inter e Instrument Serif.
-
-Restaurante Siglo XXI no carga recursos externos: usa Inter si está instalada en el equipo y Arial como alternativa.
-
-Si la cartografía no carga, el recorrido sigue funcionando con el listado de puntos y los controles de simulación.
-
-Despliegue: la carpeta raíz puede publicarse tal cual en un hosting estático como Cloudflare Pages, sin comando de build. No se ha realizado ningún despliegue.
 
 ## Pruebas automatizadas
 
